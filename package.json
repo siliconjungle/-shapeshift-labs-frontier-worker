@@ -7,11 +7,11 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/siliconjungle/siliconjungle--shapeshift-labs-frontier-worker.git"
+    "url": "git+ssh://git@github.com/siliconjungle/-shapeshift-labs-frontier-worker.git"
   },
-  "homepage": "https://github.com/siliconjungle/siliconjungle--shapeshift-labs-frontier-worker#readme",
+  "homepage": "https://github.com/siliconjungle/-shapeshift-labs-frontier-worker#readme",
   "bugs": {
-    "url": "https://github.com/siliconjungle/siliconjungle--shapeshift-labs-frontier-worker/issues"
+    "url": "https://github.com/siliconjungle/-shapeshift-labs-frontier-worker/issues"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
