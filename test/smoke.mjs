@@ -6,6 +6,8 @@ import {
   createWorkerDedupeIndex,
   createWorkerManifest,
   createWorkerExecutionRecord,
+  createWorkerHeartbeatDashboard,
+  createWorkerHeartbeatRecord,
   createWorkerProof,
   createWorkerRecord,
   createWorkerRegistryGraph,
@@ -21,6 +23,7 @@ import {
   recordWorkerResult,
   redactWorkerManifest,
   traceWorkerImpact,
+  updateWorkerHeartbeatRecord,
   updateWorkerDedupeIndex,
   validateWorkerManifest
 } from '../dist/index.js';
@@ -163,6 +166,80 @@ const failedRecord = createWorkerRecord({
 assert.strictEqual(failedRecord.status, 'failed');
 assert.strictEqual(failedRecord.execution.terminalStatus, 'failed');
 assert.strictEqual(failedRecord.execution.durationMs, 150);
+
+const heartbeatActive = createWorkerHeartbeatRecord({
+  agentId: 'agent:alpha',
+  leaseId: 'lease:alpha',
+  taskId: 'thumbnail.generate',
+  queue: 'media',
+  modelId: 'gpt-5.4-mini',
+  status: 'active',
+  lastSeenAt: 1700,
+  tokenUsage: { input: 1200, output: 80, total: 1280 },
+  producedArtifactCount: 1
+});
+const heartbeatWaiting = updateWorkerHeartbeatRecord(heartbeatActive, {
+  status: 'waiting',
+  lastSeenAt: 1750,
+  waitingReason: 'uploading-result',
+  tokenUsage: { input: 1250, output: 90, total: 1340 },
+  producedArtifactCount: 2
+});
+const heartbeatIdle = createWorkerHeartbeatRecord({
+  agentId: 'agent:beta',
+  leaseId: 'lease:beta',
+  taskId: 'thumbnail.generate',
+  queue: 'media',
+  modelId: 'gpt-5.4-mini',
+  status: 'idle',
+  lastSeenAt: 1760,
+  tokenUsage: { input: 0, output: 0, total: 0 },
+  producedArtifactCount: 0
+});
+const heartbeatFinished = createWorkerHeartbeatRecord({
+  agentId: 'agent:gamma',
+  leaseId: 'lease:gamma',
+  taskId: 'cleanup.finish',
+  queue: 'media',
+  modelId: 'gpt-5.4-mini',
+  status: 'finished',
+  lastSeenAt: 1775,
+  tokenUsage: { input: 400, output: 80, total: 480 },
+  producedArtifactCount: 4
+});
+const heartbeatActiveLater = createWorkerHeartbeatRecord({
+  agentId: 'agent:delta',
+  leaseId: 'lease:delta',
+  taskId: 'thumbnail.generate',
+  queue: 'media',
+  modelId: 'gpt-5.4-mini',
+  status: 'active',
+  lastSeenAt: 1790,
+  tokenUsage: { input: 100, output: 0, total: 100 },
+  producedArtifactCount: 1
+});
+const dashboard = createWorkerHeartbeatDashboard([
+  heartbeatActive,
+  heartbeatWaiting,
+  heartbeatIdle,
+  heartbeatFinished,
+  heartbeatActiveLater
+]);
+assert.strictEqual(dashboard.heartbeats.length, 5);
+assert.strictEqual(dashboard.live.length, 4);
+assert.strictEqual(dashboard.summary.activeCount, 1);
+assert.strictEqual(dashboard.summary.waitingCount, 1);
+assert.strictEqual(dashboard.summary.idleCount, 1);
+assert.strictEqual(dashboard.summary.finishedCount, 1);
+assert.strictEqual(dashboard.summary.latestSeenAt, 1790);
+assert.strictEqual(dashboard.summary.producedArtifactCount, 7);
+assert.strictEqual(dashboard.summary.tokenUsage.total, 1920);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').status, 'waiting');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').tokenUsage.total, 1340);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').producedArtifactCount, 2);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').waitingReason, 'uploading-result');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:delta').status, 'active');
+assert.strictEqual(completedExecution.producedArtifacts.length, 2);
 
 let dedupe = createWorkerDedupeIndex([record]);
 const duplicate = planWorkerTask(compiled, { taskId: 'thumbnail.generate' }, {
