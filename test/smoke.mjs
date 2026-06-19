@@ -379,8 +379,37 @@ assert.deepStrictEqual(impact.queueIds, ['media']);
 
 const session = appendWorkerSessionRecord(createWorkerSession({ id: 'worker-session-1', manifestId: manifest.id }), record, 2000);
 assert.strictEqual(session.summary.recordCount, 1);
+assert.strictEqual(session.summary.failedCount, 0);
+assert.strictEqual(session.summary.blockedCount, 0);
+assert.strictEqual(session.summary.waitingOnHumanCount, 0);
 assert.deepStrictEqual(session.summary.taskIds, ['thumbnail.generate']);
 assert.strictEqual(createWorkerTimeline(session).events.length, 1);
+
+const blockedRecord = createWorkerRecord({
+  taskId: 'thumbnail.generate',
+  queue: 'media',
+  status: 'blocked',
+  startedAt: 1660,
+  endedAt: 1675,
+  error: 'waiting for upstream approval'
+});
+const waitingOnHumanRecord = createWorkerRecord({
+  taskId: 'thumbnail.generate',
+  queue: 'media',
+  status: 'waiting-on-human',
+  startedAt: 1680,
+  error: 'needs product answer'
+});
+const mixedWaitingSession = appendWorkerSessionRecord(
+  appendWorkerSessionRecord(createWorkerSession({ id: 'worker-session-2', manifestId: manifest.id }), blockedRecord, 1675),
+  waitingOnHumanRecord,
+  1680
+);
+assert.strictEqual(mixedWaitingSession.summary.recordCount, 2);
+assert.strictEqual(mixedWaitingSession.summary.failedCount, 0);
+assert.strictEqual(mixedWaitingSession.summary.blockedCount, 1);
+assert.strictEqual(mixedWaitingSession.summary.waitingOnHumanCount, 1);
+assert.deepStrictEqual(mixedWaitingSession.summary.taskIds, ['thumbnail.generate']);
 
 const jsonl = encodeWorkerJsonl([plan, record]);
 assert.strictEqual(decodeWorkerJsonl(jsonl).length, 2);

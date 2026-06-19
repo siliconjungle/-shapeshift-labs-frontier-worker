@@ -47,6 +47,7 @@ export type FrontierWorkerTaskStatus =
   | 'timed-out'
   | 'partial'
   | 'blocked'
+  | 'waiting-on-human'
   | string;
 export type FrontierWorkerOutcomeStatus = 'successful' | 'rerun' | 'rejected' | 'partial' | 'unknown' | string;
 export type FrontierWorkerUsefulOutputClassification = 'useful' | 'mixed' | 'not-useful' | 'unknown' | string;
@@ -780,6 +781,8 @@ export interface FrontierWorkerSessionSummary {
   recordCount: number;
   okCount: number;
   failedCount: number;
+  blockedCount: number;
+  waitingOnHumanCount: number;
   retryCount: number;
   dedupedCount: number;
   timedOutCount: number;
@@ -1859,6 +1862,8 @@ function summarizeSession(records: readonly FrontierWorkerRecord[]): FrontierWor
     recordCount: records.length,
     okCount: records.filter((record) => record.status === 'ok').length,
     failedCount: records.filter((record) => record.status === 'failed').length,
+    blockedCount: records.filter((record) => record.status === 'blocked').length,
+    waitingOnHumanCount: records.filter((record) => record.status === 'waiting-on-human').length,
     retryCount: records.filter((record) => record.status === 'retrying' || record.nextRetryAt !== undefined).length,
     dedupedCount: records.filter((record) => record.status === 'deduped').length,
     timedOutCount: records.filter((record) => record.status === 'timed-out').length,

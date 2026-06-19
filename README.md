@@ -247,7 +247,7 @@ const record = recordWorkerResult(worker, {
 
 - `createWorkerManifest`, `defineWorkerTask`, `compileWorker`, `validateWorkerManifest`, and `queryWorkerManifest` describe the task surface.
 - `planWorkerTask` and `planWorkerTaskAsync` answer whether a task can run now, including capability, policy, retry, timeout, and dedupe context.
-- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
+- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce, including session summaries that keep `waiting-on-human` separate from `failed` and `blocked`.
 - `createWorkerHeartbeatRecord` and `createWorkerHeartbeatDashboard` normalize long-running agent heartbeats, last-seen timestamps, current task ids, waiting reasons, model ids, token counters, lease ids, and produced artifact counts for live dashboards.
 - `createWorkerRegistryGraph` and `traceWorkerImpact` answer which background jobs touch a feature, queue, resource, effect, path, package, tag, or source file.
 - `encodeWorkerJsonl`, `decodeWorkerJsonl`, `redactWorkerManifest`, and `createWorkerProof` support replay, trace export, redaction, and audit evidence.
