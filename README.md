@@ -2,7 +2,7 @@
 
 Serializable worker and edge task manifests for Frontier apps.
 
-`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, outcome records, heartbeat/status records, timelines, registry graph output, and proof hashes. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
+`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, coordinator execution records, outcome records, heartbeat/status records, timelines, registry graph output, and proof hashes. Heartbeats also carry heartbeat metadata, normalized progress metadata, token-usage metadata, and current-ticket metadata for live dashboards, and the heartbeat dashboard summary now emits those metadata streams directly as `heartbeatMetadatas`, `progressMetadatas`, `tokenUsageMetadatas`, and `currentTicketMetadatas`. Session summaries keep the exported `FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS` state separate from terminal error totals so question loops stay visible. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
 
 ## Related Packages
 
@@ -247,8 +247,9 @@ const record = recordWorkerResult(worker, {
 
 - `createWorkerManifest`, `defineWorkerTask`, `compileWorker`, `validateWorkerManifest`, and `queryWorkerManifest` describe the task surface.
 - `planWorkerTask` and `planWorkerTaskAsync` answer whether a task can run now, including capability, policy, retry, timeout, and dedupe context.
-- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce, including session summaries that keep `waiting-on-human` separate from `failed` and `blocked`.
-- `createWorkerHeartbeatRecord` and `createWorkerHeartbeatDashboard` normalize long-running agent heartbeats, last-seen timestamps, current task ids, waiting reasons, model ids, token counters, lease ids, and produced artifact counts for live dashboards.
+- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerMergeLeaseRecord`, `createWorkerCoordinatorRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, `createWorkerMergeLeaseDashboard`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce, including session summaries that keep `waiting-on-human` separate from terminal error totals.
+- `createWorkerResultRecord`, `createWorkerResultEnvelope`, `createWorkerTerminalResultEnvelope`, `createWorkerMergeBundleState`, and `validateWorkerResultRecord` normalize complete agent result records with worker identity, model, token usage, changed files, artifacts, expected and observed bundle state, changed file count, generated-patch and no-change flags, evidence paths, missing-patch reason, verification state, terminal classification, and actionable diagnostics.
+- `createWorkerHeartbeatRecord` and `createWorkerHeartbeatDashboard` normalize long-running agent heartbeats, last-seen timestamps, current task ids, waiting reasons, progress ratios, current tickets, model ids, token counters, lease ids, and produced artifact counts for live dashboards.
 - `createWorkerRegistryGraph` and `traceWorkerImpact` answer which background jobs touch a feature, queue, resource, effect, path, package, tag, or source file.
 - `encodeWorkerJsonl`, `decodeWorkerJsonl`, `redactWorkerManifest`, and `createWorkerProof` support replay, trace export, redaction, and audit evidence.
 
@@ -256,9 +257,31 @@ const record = recordWorkerResult(worker, {
 
 `createWorkerExecutionRecord` gives agent runtimes a small, portable handoff record: `taskId`, `agentId`, `modelId`, token usage, touched files, produced artifacts, start/end timestamps, duration, and terminal status. `createWorkerRecord` accepts the same data under `record.execution` so queue adapters can emit one stable shape without coupling to this repository.
 
-`waiting-on-human` is a live worker state, not a failed or blocked terminal outcome. `createWorkerExecutionRecord`, `createWorkerRecord`, and `recordWorkerResult` preserve that state without assigning `endedAt` or `execution`, and `createWorkerSession` counts it separately from `failed` and `blocked` records so question loops can stay visible without being folded into error totals.
+`waiting-on-human` is a live worker state, not a failed or blocked terminal outcome. `createWorkerExecutionRecord`, `createWorkerRecord`, and `recordWorkerResult` preserve that state without assigning `endedAt` or `execution`, and `createWorkerSession` keeps it visible without folding it into terminal error totals. The exported `FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS`, `isWorkerWaitingOnHumanStatus`, and `isWorkerSessionWaitingOnHumanStatus` helpers let callers classify the state directly without treating it as an error bucket.
 
 Realtime dashboards can group these records by agent, model, queue, and terminal status, then surface token usage, run time, touched files, and artifacts without parsing logs. Autonomous merge queues can consume the same record to decide whether a run is complete, what files or artifacts changed, and what should be attached to the next handoff or retry.
+
+## Result Records
+
+`createWorkerResultRecord` collapses worker identity, model choice, token usage, changed files, artifacts, evidence paths, expected and observed bundle state, changed file count, generated-patch status, missing-patch reason, no-change state, planned/selected/required/passed/failed gate counts, gate status, verification state, gate-backed terminal classification, and terminal classification into a single portable result record. The helper also derives `complete`, `evidence-only`, `missing-bundle`, `missing-verification`, and `incomplete` terminal classifications so dashboards do not need to infer lifecycle state from raw logs or filenames. Gate-backed consumers can read the explicit gate counts, `gateStatus`, and `gateBackedTerminalClassification` instead of parsing command strings.
+
+`createWorkerResultEnvelope` and `createWorkerTerminalResultEnvelope` project the compact terminal view of a worker result: changed files, evidence paths, gate counts, gate status, gate-backed terminal classification, and terminal classification. Use the envelope when you need the terminal summary without carrying the full record payload.
+
+`validateWorkerResultRecord` returns structured `missing-field` diagnostics when a result is partial. The diagnostics name the missing field and include short recovery hints for bundle, evidence, verification, and gate-summary gaps. `actionableDiagnostics` on the record surfaces those hints alongside bundle-state mismatch warnings, missing-gate and failed-gate diagnostics, and missing-patch guidance.
+
+## Merge Lease Records
+
+`createWorkerMergeLeaseRecord` normalizes autonomous merge lease state for one agent: assigned scope, selected assignment, agent and lease ids, model id, token usage, touched files, produced artifacts, verification result, status, decision, promotion target, and proof hash. `status` can represent `active`, `completed`, `applied`, `rerun`, `conflict`, or `waiting-on-human`; `decision` can still carry `true-human-question` so human questions stay distinct from blocked or failed outcomes. Waiting-on-human records stay open like active records instead of being stamped with a terminal end time.
+
+`createWorkerMergeLeaseDashboard` groups multiple records by agent so dashboards can read active-agent rows instead of raw lane records. Each row collapses the latest state for the agent while preserving the underlying record count, scope, selected assignment, model, tokens, touched files, artifacts, verification result, decision, and promotion target. The dashboard summary tracks `waitingOnHumanCount` separately from active, rerun, conflict, and human-question decision counts.
+
+## Coordinator Records
+
+`createWorkerCoordinatorRecord` models autonomous merge coordinators as plain records instead of a single global queue bottleneck. Records carry `role`, `queueScope`, `selectedAssignment`, `leaseKeys`, `verificationGates`, `status`, `terminalDecision`, `followUpQueueItems`, token usage, and runtime duration.
+
+Use `role` values like `worker`, `local-coordinator`, `package-coordinator`, `area-coordinator`, and `root-coordinator` to distinguish worker runs from local and broader coordinator lanes. `queueScope.kind`, `queueScope.scopeId`, and `queueScope.queueIds` let multiple coordinator agents work different scopes without assuming one repo-specific layout, while `selectedAssignment` keeps the chosen queue item or task explicit and `leaseKeys` keeps the active lease set explicit for handoffs, retries, and supersession.
+
+`status` covers live states such as `active`, `waiting`, and `applying`, while `terminalDecision` records terminal outcomes such as `committed`, `superseded`, and `conflict-blocked` alongside any follow-up queue items that should be scheduled next.
 
 ## Outcome Records
 
@@ -268,9 +291,11 @@ Because the record is plain JSON with a proof hash, it can be replayed, redacted
 
 ## Heartbeat Records
 
-`createWorkerHeartbeatRecord` models the live agent pulse separately from the execution handoff. Heartbeats carry `lastSeenAt`, `taskId`, `waitingReason`, `modelId`, `leaseId`, progress, current-ticket metadata, token usage, and a produced artifact count so dashboards can track active, waiting, idle, and finished agents without mutating the execution record itself.
+`createWorkerHeartbeatRecord` models the live agent pulse separately from the execution handoff. Heartbeats carry `lastSeenAt`, `taskId`, `waitingReason`, `progress`, `currentTicket`, `modelId`, `leaseId`, token usage, and a produced artifact count so dashboards can track active, waiting, idle, and finished agents without mutating the execution record itself.
 
-`createWorkerHeartbeatDashboard` consumes a heartbeat stream and derives the latest live state per agent or lease. That makes it suitable for swarm control panels and status pages that need to show stale leases, waiting reasons, token burn, progress snapshots, current tickets, token metadata, and artifact production in real time.
+`updateWorkerHeartbeatRecord` preserves existing nested progress, token, and current-ticket metadata when a refresh only supplies a partial nested update, which keeps live dashboard metadata streams stable across incremental heartbeat pulses.
+
+`createWorkerHeartbeatDashboard` consumes a heartbeat stream and derives the latest live state per agent or lease. That makes it suitable for swarm control panels and status pages that need to show stale leases, waiting reasons, token burn, progress metadata, current tickets, current-ticket metadata, token-usage metadata, heartbeat metadata, and artifact production in real time.
 
 ## Runtime Bridges
 

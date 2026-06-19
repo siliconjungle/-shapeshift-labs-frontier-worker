@@ -22,8 +22,19 @@ export const FRONTIER_WORKER_RECORD_KIND = 'frontier.worker.record';
 export const FRONTIER_WORKER_RECORD_VERSION = 1;
 export const FRONTIER_WORKER_EXECUTION_RECORD_KIND = 'frontier.worker.execution-record';
 export const FRONTIER_WORKER_EXECUTION_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_COORDINATOR_RECORD_KIND = 'frontier.worker.coordinator-record';
+export const FRONTIER_WORKER_COORDINATOR_RECORD_VERSION = 1;
 export const FRONTIER_WORKER_OUTCOME_RECORD_KIND = 'frontier.worker.outcome-record';
 export const FRONTIER_WORKER_OUTCOME_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_RESULT_RECORD_KIND = 'frontier.worker.result-record';
+export const FRONTIER_WORKER_RESULT_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_RESULT_ENVELOPE_KIND = 'frontier.worker.result-envelope';
+export const FRONTIER_WORKER_RESULT_ENVELOPE_VERSION = 1;
+export const FRONTIER_WORKER_MERGE_BUNDLE_STATE_KIND = 'frontier.worker.merge-bundle-state';
+export const FRONTIER_WORKER_MERGE_BUNDLE_STATE_VERSION = 1;
+export const FRONTIER_WORKER_MERGE_LEASE_RECORD_KIND = 'frontier.worker.merge-lease-record';
+export const FRONTIER_WORKER_MERGE_LEASE_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_MERGE_LEASE_DASHBOARD_KIND = 'frontier.worker.merge-lease-dashboard';
 export const FRONTIER_WORKER_HEARTBEAT_KIND = 'frontier.worker.heartbeat';
 export const FRONTIER_WORKER_HEARTBEAT_VERSION = 1;
 export const FRONTIER_WORKER_SESSION_KIND = 'frontier.worker.session';
@@ -32,6 +43,7 @@ export const FRONTIER_WORKER_DEDUPE_INDEX_KIND = 'frontier.worker.dedupe-index';
 export const FRONTIER_WORKER_DEDUPE_INDEX_VERSION = 1;
 export const FRONTIER_WORKER_PROOF_KIND = 'frontier.worker.proof';
 export const FRONTIER_WORKER_PROOF_VERSION = 1;
+export const FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS = 'waiting-on-human';
 
 export type FrontierWorkerMaybePromise<T> = T | Promise<T>;
 export type FrontierWorkerRuntime = 'worker' | 'edge' | 'serverless' | 'queue' | 'cron' | string;
@@ -39,6 +51,7 @@ export type FrontierWorkerTaskStatus =
   | 'planned'
   | 'queued'
   | 'running'
+  | typeof FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS
   | 'ok'
   | 'failed'
   | 'retrying'
@@ -47,7 +60,6 @@ export type FrontierWorkerTaskStatus =
   | 'timed-out'
   | 'partial'
   | 'blocked'
-  | 'waiting-on-human'
   | string;
 export type FrontierWorkerOutcomeStatus = 'successful' | 'rerun' | 'rejected' | 'partial' | 'unknown' | string;
 export type FrontierWorkerUsefulOutputClassification = 'useful' | 'mixed' | 'not-useful' | 'unknown' | string;
@@ -61,6 +73,131 @@ export type FrontierWorkerDedupeMode =
   | string;
 export type FrontierWorkerLogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error' | string;
 export type FrontierWorkerHeartbeatStatus = 'active' | 'waiting' | 'idle' | 'finished' | string;
+export type FrontierWorkerCoordinatorRole =
+  | 'worker'
+  | 'local-coordinator'
+  | 'package-coordinator'
+  | 'area-coordinator'
+  | 'root-coordinator'
+  | string;
+export type FrontierWorkerCoordinatorStatus =
+  | 'active'
+  | 'waiting'
+  | 'applying'
+  | 'committed'
+  | 'superseded'
+  | 'conflict-blocked'
+  | string;
+export type FrontierWorkerCoordinatorTerminalDecisionStatus =
+  | 'committed'
+  | 'superseded'
+  | 'conflict-blocked'
+  | 'rerun'
+  | 'rejected'
+  | 'failed'
+  | 'skipped'
+  | string;
+export type FrontierWorkerCoordinatorGateStatus = 'pending' | 'running' | 'passed' | 'failed' | 'skipped' | 'blocked' | string;
+
+export interface FrontierWorkerCoordinatorQueueScopeInput {
+  kind?: string;
+  scopeId?: string;
+  queueId?: string;
+  queueIds?: readonly string[];
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorQueueScope {
+  kind: string;
+  scopeId?: string;
+  queueId?: string;
+  queueIds: string[];
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerCoordinatorAssignmentInput {
+  id?: string;
+  queueId?: string;
+  queueItemId?: string;
+  taskId?: string;
+  scopeId?: string;
+  leaseKey?: string;
+  title?: string;
+  status?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorAssignment {
+  id: string;
+  queueId?: string;
+  queueItemId?: string;
+  taskId?: string;
+  scopeId?: string;
+  leaseKey?: string;
+  title: string;
+  status: string;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerCoordinatorVerificationGateInput {
+  id?: string;
+  name?: string;
+  status?: FrontierWorkerCoordinatorGateStatus;
+  command?: string;
+  required?: boolean;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorVerificationGate {
+  id: string;
+  name: string;
+  status: FrontierWorkerCoordinatorGateStatus;
+  command?: string;
+  required: boolean;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerCoordinatorTerminalDecisionInput {
+  status?: FrontierWorkerCoordinatorTerminalDecisionStatus;
+  reason?: string;
+  decidedAt?: number;
+  decisionId?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorTerminalDecision {
+  status: FrontierWorkerCoordinatorTerminalDecisionStatus;
+  reason?: string;
+  decidedAt?: number;
+  decisionId?: string;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerCoordinatorFollowUpQueueItemInput {
+  queueId?: string;
+  queueItemId?: string;
+  taskId?: string;
+  leaseKey?: string;
+  reason?: string;
+  status?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorFollowUpQueueItem {
+  queueId?: string;
+  queueItemId?: string;
+  taskId?: string;
+  leaseKey?: string;
+  reason?: string;
+  status?: string;
+  metadata?: JsonObject;
+}
 
 export interface FrontierWorkerSourceInput {
   file: string;
@@ -159,38 +296,6 @@ export interface FrontierWorkerTokenUsage {
   input?: number;
   output?: number;
   total?: number;
-  metadata?: JsonObject;
-}
-
-export interface FrontierWorkerHeartbeatProgressInput {
-  completed?: number;
-  total?: number;
-  ratio?: number;
-  summary?: string;
-  metadata?: unknown;
-}
-
-export interface FrontierWorkerHeartbeatProgress {
-  completed?: number;
-  total?: number;
-  ratio?: number;
-  summary?: string;
-  metadata?: JsonObject;
-}
-
-export interface FrontierWorkerHeartbeatTicketInput {
-  id: string;
-  title?: string;
-  summary?: string;
-  status?: string;
-  metadata?: unknown;
-}
-
-export interface FrontierWorkerHeartbeatTicket {
-  id: string;
-  title?: string;
-  summary?: string;
-  status?: string;
   metadata?: JsonObject;
 }
 
@@ -345,6 +450,152 @@ export interface FrontierWorkerExecutionRecord {
   metadata?: JsonObject;
 }
 
+export type FrontierWorkerMergeLeaseRecordStatus =
+  | 'active'
+  | 'completed'
+  | 'applied'
+  | 'rerun'
+  | 'conflict'
+  | typeof FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS
+  | 'true-human-question'
+  | string;
+
+export type FrontierWorkerMergeLeaseDecision =
+  | 'completed'
+  | 'applied'
+  | 'rerun'
+  | 'conflict'
+  | 'true-human-question'
+  | string;
+
+export type FrontierWorkerMergeLeaseVerificationStatus =
+  | 'pending'
+  | 'passed'
+  | 'failed'
+  | 'blocked'
+  | 'skipped'
+  | 'unknown'
+  | string;
+
+export interface FrontierWorkerMergeLeaseVerificationResultInput {
+  status?: FrontierWorkerMergeLeaseVerificationStatus;
+  command?: string;
+  summary?: string;
+  checkedAt?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerMergeLeaseVerificationResult {
+  status: FrontierWorkerMergeLeaseVerificationStatus;
+  command?: string;
+  summary?: string;
+  checkedAt?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerMergeLeaseRecordInput {
+  id?: string;
+  manifestId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  agentId?: string;
+  leaseId?: string;
+  leaseKey?: string;
+  assignedScope?: FrontierWorkerCoordinatorQueueScopeInput | FrontierWorkerCoordinatorQueueScope;
+  selectedAssignment?: FrontierWorkerCoordinatorAssignmentInput | FrontierWorkerCoordinatorAssignment | string;
+  modelId?: string;
+  tokenUsage?: FrontierWorkerTokenUsageInput;
+  touchedFiles?: readonly string[];
+  producedArtifacts?: readonly string[];
+  verificationResult?: FrontierWorkerMergeLeaseVerificationResultInput | FrontierWorkerMergeLeaseVerificationResult;
+  status?: FrontierWorkerMergeLeaseRecordStatus;
+  decision?: FrontierWorkerMergeLeaseDecision;
+  promotionTarget?: string;
+  createdAt?: number;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  proofHash?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerMergeLeaseRecord {
+  kind: typeof FRONTIER_WORKER_MERGE_LEASE_RECORD_KIND;
+  version: typeof FRONTIER_WORKER_MERGE_LEASE_RECORD_VERSION;
+  id: string;
+  manifestId: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  agentId?: string;
+  leaseId?: string;
+  leaseKey?: string;
+  assignedScope: FrontierWorkerCoordinatorQueueScope;
+  selectedAssignment?: FrontierWorkerCoordinatorAssignment;
+  modelId?: string;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  touchedFiles: string[];
+  producedArtifacts: string[];
+  verificationResult?: FrontierWorkerMergeLeaseVerificationResult;
+  status: FrontierWorkerMergeLeaseRecordStatus;
+  decision?: FrontierWorkerMergeLeaseDecision;
+  promotionTarget?: string;
+  createdAt: number;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  metadata?: JsonObject;
+  proofHash: string;
+}
+
+export interface FrontierWorkerCoordinatorRecordInput {
+  id?: string;
+  manifestId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  agentId?: string;
+  role?: FrontierWorkerCoordinatorRole;
+  queueScope?: FrontierWorkerCoordinatorQueueScopeInput;
+  selectedAssignment?: FrontierWorkerCoordinatorAssignmentInput | FrontierWorkerCoordinatorAssignment | string;
+  leaseKeys?: readonly string[];
+  verificationGates?: readonly (FrontierWorkerCoordinatorVerificationGateInput | string)[];
+  terminalDecision?: FrontierWorkerCoordinatorTerminalDecisionInput | FrontierWorkerCoordinatorTerminalDecision;
+  followUpQueueItems?: readonly (FrontierWorkerCoordinatorFollowUpQueueItemInput | string)[];
+  status?: FrontierWorkerCoordinatorStatus;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  tokenUsage?: FrontierWorkerTokenUsageInput;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerCoordinatorRecord {
+  kind: typeof FRONTIER_WORKER_COORDINATOR_RECORD_KIND;
+  version: typeof FRONTIER_WORKER_COORDINATOR_RECORD_VERSION;
+  id: string;
+  manifestId: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  agentId?: string;
+  role: FrontierWorkerCoordinatorRole;
+  queueScope: FrontierWorkerCoordinatorQueueScope;
+  selectedAssignment?: FrontierWorkerCoordinatorAssignment;
+  leaseKeys: string[];
+  verificationGates: FrontierWorkerCoordinatorVerificationGate[];
+  terminalDecision?: FrontierWorkerCoordinatorTerminalDecision;
+  followUpQueueItems: FrontierWorkerCoordinatorFollowUpQueueItem[];
+  status: FrontierWorkerCoordinatorStatus;
+  startedAt: number;
+  endedAt?: number;
+  durationMs?: number;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  metadata?: JsonObject;
+  proofHash: string;
+}
+
 export interface FrontierWorkerHeartbeatInput {
   id?: string;
   agentId?: string;
@@ -361,6 +612,48 @@ export interface FrontierWorkerHeartbeatInput {
   tokenUsage?: FrontierWorkerTokenUsageInput;
   producedArtifactCount?: number;
   metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeatProgressInput {
+  completed?: number;
+  total?: number;
+  ratio?: number;
+  summary?: string;
+  reason?: string;
+  status?: 'known' | 'unknown' | string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeatProgress {
+  status: 'known' | 'unknown' | string;
+  completed: number | null;
+  total: number | null;
+  ratio: number | null;
+  summary?: string;
+  reason?: string;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerHeartbeatTicketInput {
+  id?: string;
+  title?: string;
+  summary?: string;
+  status?: string;
+  taskId?: string;
+  queue?: string;
+  leaseId?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeatTicket {
+  id: string;
+  title: string;
+  summary?: string;
+  status: string;
+  taskId?: string;
+  queue?: string;
+  leaseId?: string;
+  metadata?: JsonObject;
 }
 
 export interface FrontierWorkerHeartbeat {
@@ -399,9 +692,13 @@ export interface FrontierWorkerHeartbeatSummary {
   producedArtifactCount: number;
   progressCount: number;
   progresses: FrontierWorkerHeartbeatProgress[];
+  heartbeatMetadatas: JsonObject[];
+  progressMetadatas: JsonObject[];
   currentTicketIds: string[];
   currentTickets: FrontierWorkerHeartbeatTicket[];
   tokenUsages: FrontierWorkerTokenUsage[];
+  currentTicketMetadatas: JsonObject[];
+  tokenUsageMetadatas: JsonObject[];
   tokenUsage?: FrontierWorkerTokenUsage;
 }
 
@@ -411,6 +708,68 @@ export interface FrontierWorkerHeartbeatDashboard {
   heartbeats: FrontierWorkerHeartbeat[];
   live: FrontierWorkerHeartbeat[];
   summary: FrontierWorkerHeartbeatSummary;
+}
+
+export interface FrontierWorkerMergeLeaseAgentRow {
+  id: string;
+  title: string;
+  agentId?: string;
+  leaseId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  status: FrontierWorkerMergeLeaseRecordStatus;
+  decision?: FrontierWorkerMergeLeaseDecision;
+  summary?: string;
+  assignedScope: FrontierWorkerCoordinatorQueueScope;
+  selectedAssignment?: FrontierWorkerCoordinatorAssignment;
+  promotionTarget?: string;
+  modelId?: string;
+  modelIds: string[];
+  tokenUsage?: FrontierWorkerTokenUsage;
+  touchedFiles: string[];
+  producedArtifacts: string[];
+  verificationResult?: FrontierWorkerMergeLeaseVerificationResult;
+  recordCount: number;
+  createdAt: number;
+  latestAt: number;
+  recordIds: string[];
+  leaseIds: string[];
+  taskIds: string[];
+  queues: string[];
+  statuses: FrontierWorkerMergeLeaseRecordStatus[];
+  promotionTargets: string[];
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerMergeLeaseSummary {
+  recordCount: number;
+  agentCount: number;
+  activeCount: number;
+  completedCount: number;
+  appliedCount: number;
+  rerunCount: number;
+  conflictCount: number;
+  waitingOnHumanCount: number;
+  trueHumanQuestionCount: number;
+  latestAt?: number;
+  agentIds: string[];
+  leaseIds: string[];
+  taskIds: string[];
+  queues: string[];
+  promotionTargets: string[];
+  modelIds: string[];
+  touchedFileCount: number;
+  producedArtifactCount: number;
+  tokenUsage?: FrontierWorkerTokenUsage;
+}
+
+export interface FrontierWorkerMergeLeaseDashboard {
+  kind: typeof FRONTIER_WORKER_MERGE_LEASE_DASHBOARD_KIND;
+  version: 1;
+  records: FrontierWorkerMergeLeaseRecord[];
+  activeAgents: FrontierWorkerMergeLeaseAgentRow[];
+  summary: FrontierWorkerMergeLeaseSummary;
 }
 
 export interface FrontierWorkerOutputSpecInput {
@@ -775,9 +1134,200 @@ export interface FrontierWorkerRecord {
   metadata?: JsonObject;
 }
 
-export interface FrontierWorkerResultInput extends FrontierWorkerRecordInput {
+export type FrontierWorkerResultTerminalClassification =
+  | 'complete'
+  | 'evidence-only'
+  | 'missing-bundle'
+  | 'missing-verification'
+  | 'incomplete'
+  | 'unknown'
+  | string;
+
+export type FrontierWorkerResultGateBackedTerminalClassification =
+  | 'gate-backed-complete'
+  | 'gate-backed-failed-gate'
+  | 'gate-backed-missing-gate'
+  | 'gate-backed-incomplete'
+  | 'gate-backed-unknown'
+  | string;
+
+export interface FrontierWorkerResultWorkerIdentityInput {
+  id?: string;
+  agentId?: string;
+  leaseId?: string;
   taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
 }
+
+export interface FrontierWorkerResultWorkerIdentity {
+  id?: string;
+  agentId?: string;
+  leaseId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+}
+
+export interface FrontierWorkerMergeBundleStateInput {
+  bundleId?: string;
+  status?: string;
+  path?: string;
+  currentHead?: string;
+  sourceHead?: string;
+  checkedAt?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerMergeBundleState {
+  kind: typeof FRONTIER_WORKER_MERGE_BUNDLE_STATE_KIND;
+  version: typeof FRONTIER_WORKER_MERGE_BUNDLE_STATE_VERSION;
+  bundleId?: string;
+  status: string;
+  path?: string;
+  currentHead?: string;
+  sourceHead?: string;
+  checkedAt?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerResultCompletenessIssue extends FrontierWorkerValidationIssue {
+  field?: string;
+  hint?: string;
+}
+
+export interface FrontierWorkerResultCompleteness {
+  complete: boolean;
+  requiredFields: string[];
+  missingFields: string[];
+  issues: FrontierWorkerResultCompletenessIssue[];
+}
+
+export interface FrontierWorkerResultDiagnosticInput {
+  code?: string;
+  message: string;
+  field?: string;
+  hint?: string;
+  severity?: 'error' | 'warning' | 'info' | string;
+  targetId?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerResultDiagnostic {
+  code: string;
+  message: string;
+  field?: string;
+  hint?: string;
+  severity: 'error' | 'warning' | 'info' | string;
+  targetId?: string;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerResultInput extends FrontierWorkerRecordInput {
+  worker?: FrontierWorkerResultWorkerIdentityInput;
+  workerId?: string;
+  agentId?: string;
+  leaseId?: string;
+  modelId?: string;
+  tokenUsage?: FrontierWorkerTokenUsageInput;
+  changedFiles?: readonly string[];
+  touchedFiles?: readonly string[];
+  artifacts?: readonly (string | FrontierWorkerAssetInput)[];
+  producedArtifacts?: readonly string[];
+  evidencePath?: string;
+  evidence?: string;
+  evidencePaths?: readonly (string | FrontierWorkerAssetInput)[];
+  expectedBundleState?: FrontierWorkerMergeBundleStateInput | FrontierWorkerMergeBundleState | null;
+  observedBundleState?: FrontierWorkerMergeBundleStateInput | FrontierWorkerMergeBundleState | null;
+  changedFileCount?: number;
+  generatedPatch?: boolean;
+  missingPatchReason?: string;
+  noChange?: boolean;
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  gateBackedTerminalClassification?: FrontierWorkerResultGateBackedTerminalClassification;
+  actionableDiagnostics?: readonly (string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue)[];
+  mergeBundleState?: FrontierWorkerMergeBundleStateInput | FrontierWorkerMergeBundleState | null;
+  bundleState?: FrontierWorkerMergeBundleStateInput | FrontierWorkerMergeBundleState | null;
+  verificationState?: FrontierWorkerMergeLeaseVerificationResultInput | FrontierWorkerMergeLeaseVerificationResult | null;
+  verificationResult?: FrontierWorkerMergeLeaseVerificationResultInput | FrontierWorkerMergeLeaseVerificationResult | null;
+  terminalClassification?: FrontierWorkerResultTerminalClassification;
+  classification?: FrontierWorkerResultTerminalClassification;
+  updatedAt?: number;
+}
+
+export interface FrontierWorkerResultRecord {
+  kind: typeof FRONTIER_WORKER_RESULT_RECORD_KIND;
+  version: typeof FRONTIER_WORKER_RESULT_RECORD_VERSION;
+  id: string;
+  worker: FrontierWorkerResultWorkerIdentity;
+  modelId?: string;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  changedFiles: string[];
+  artifacts: string[];
+  evidencePath?: string;
+  evidencePaths: string[];
+  expectedBundleState?: FrontierWorkerMergeBundleState;
+  observedBundleState?: FrontierWorkerMergeBundleState;
+  mergeBundleState?: FrontierWorkerMergeBundleState;
+  changedFileCount: number;
+  generatedPatch: boolean;
+  missingPatchReason?: string;
+  noChange: boolean;
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  gateBackedTerminalClassification: FrontierWorkerResultGateBackedTerminalClassification;
+  actionableDiagnostics: FrontierWorkerResultDiagnostic[];
+  verificationState?: FrontierWorkerMergeLeaseVerificationResult;
+  terminalClassification: FrontierWorkerResultTerminalClassification;
+  createdAt: number;
+  updatedAt: number;
+  endedAt?: number;
+  completeness: FrontierWorkerResultCompleteness;
+  metadata?: JsonObject;
+  proofHash: string;
+}
+
+export interface FrontierWorkerResultEnvelopeInput {
+  changedFiles?: readonly string[];
+  evidencePath?: string;
+  evidencePaths?: readonly (string | FrontierWorkerAssetInput)[];
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  gateBackedTerminalClassification?: FrontierWorkerResultGateBackedTerminalClassification;
+  terminalClassification?: FrontierWorkerResultTerminalClassification;
+}
+
+export interface FrontierWorkerResultEnvelope {
+  kind: typeof FRONTIER_WORKER_RESULT_ENVELOPE_KIND;
+  version: typeof FRONTIER_WORKER_RESULT_ENVELOPE_VERSION;
+  changedFiles: string[];
+  evidencePath?: string;
+  evidencePaths: string[];
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  gateBackedTerminalClassification: FrontierWorkerResultGateBackedTerminalClassification;
+  terminalClassification: FrontierWorkerResultTerminalClassification;
+}
+
+export type FrontierWorkerTerminalResultEnvelopeInput = FrontierWorkerResultEnvelopeInput;
+export type FrontierWorkerTerminalResultEnvelope = FrontierWorkerResultEnvelope;
 
 export interface FrontierWorkerDedupeEntry {
   key: string;
@@ -822,7 +1372,6 @@ export interface FrontierWorkerSessionSummary {
   recordCount: number;
   okCount: number;
   failedCount: number;
-  blockedCount: number;
   waitingOnHumanCount: number;
   retryCount: number;
   dedupedCount: number;
@@ -1126,6 +1675,7 @@ export function recordWorkerResult(
     status = 'retrying';
     nextRetryAt = calculateWorkerRetryAt(task.retry, attempt, now, options.jitterSeed);
   }
+  const endedAt = input.endedAt ?? (isWorkerWaitingOnHumanStatus(status) ? undefined : now);
   const outputValue = input.output;
   const patches = input.patches
     ? input.patches
@@ -1143,7 +1693,7 @@ export function recordWorkerResult(
     createdAt: input.createdAt ?? now,
     queuedAt: input.queuedAt,
     startedAt: input.startedAt,
-    endedAt: input.endedAt ?? now,
+    endedAt,
     durationMs: input.durationMs,
     input: input.input ?? task.input,
     output: outputValue,
@@ -1281,6 +1831,151 @@ export function createWorkerExecutionRecord(input: FrontierWorkerExecutionRecord
   };
 }
 
+export function createWorkerCoordinatorRecord(
+  input: FrontierWorkerCoordinatorRecordInput | FrontierWorkerCoordinatorRecord = {} as FrontierWorkerCoordinatorRecordInput
+): FrontierWorkerCoordinatorRecord {
+  if (isWorkerCoordinatorRecord(input)) return cloneWorkerCoordinatorRecord(input);
+  const now = Date.now();
+  const queueScope = normalizeCoordinatorQueueScope(input.queueScope, input.queue);
+  const selectedAssignment = input.selectedAssignment !== undefined
+    ? normalizeCoordinatorAssignment(input.selectedAssignment)
+    : undefined;
+  const role = input.role ?? 'local-coordinator';
+  const status = input.status ?? (input.terminalDecision ? normalizeCoordinatorTerminalDecision(input.terminalDecision).status : 'active');
+  const startedAt = input.startedAt ?? input.endedAt ?? now;
+  const terminalDecision = input.terminalDecision !== undefined
+    ? normalizeCoordinatorTerminalDecision(input.terminalDecision)
+    : isCoordinatorTerminalStatus(status)
+      ? {
+          status,
+          decidedAt: input.endedAt ?? now
+        }
+      : undefined;
+  const endedAt = input.endedAt ?? terminalDecision?.decidedAt ?? (isCoordinatorTerminalStatus(status) ? now : undefined);
+  const durationMs = input.durationMs ?? (startedAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  const base: Omit<FrontierWorkerCoordinatorRecord, 'proofHash'> = {
+    kind: FRONTIER_WORKER_COORDINATOR_RECORD_KIND,
+    version: FRONTIER_WORKER_COORDINATOR_RECORD_VERSION,
+    id: normalizeId(
+      input.id ?? 'worker-coordinator-record:' + stableHash([
+        input.manifestId,
+        input.taskId,
+        input.queue,
+        queueScope.kind,
+        queueScope.scopeId,
+        queueScope.queueId,
+        queueScope.queueIds,
+        selectedAssignment,
+        input.agentId,
+        role,
+        status,
+        startedAt,
+        endedAt,
+        input.terminalDecision && isRecord(input.terminalDecision) ? input.terminalDecision.decisionId : undefined
+      ]),
+      'worker coordinator record id'
+    ),
+    manifestId: normalizeId(input.manifestId ?? 'worker', 'worker manifest id'),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.queue ? { queue: input.queue } : queueScope.queueId ? { queue: queueScope.queueId } : {}),
+    ...(input.runtime ? { runtime: input.runtime } : {}),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    role,
+    queueScope,
+    ...(selectedAssignment ? { selectedAssignment } : {}),
+    leaseKeys: uniqueStrings(input.leaseKeys),
+    verificationGates: (input.verificationGates ?? []).map(normalizeCoordinatorVerificationGate),
+    ...(terminalDecision ? { terminalDecision } : {}),
+    followUpQueueItems: (input.followUpQueueItems ?? []).map(normalizeCoordinatorFollowUpQueueItem),
+    status,
+    startedAt,
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+  return {
+    ...base,
+    proofHash: stableHash(redactWorkerValue(base as unknown as JsonValue | FrontierWorkerCoordinatorRecord))
+  };
+}
+
+export function createWorkerMergeLeaseRecord(
+  input: FrontierWorkerMergeLeaseRecordInput | FrontierWorkerMergeLeaseRecord = {} as FrontierWorkerMergeLeaseRecordInput
+): FrontierWorkerMergeLeaseRecord {
+  if (isWorkerMergeLeaseRecord(input)) return cloneWorkerMergeLeaseRecord(input);
+  const now = Date.now();
+  const assignedScope = normalizeCoordinatorQueueScope(input.assignedScope, input.queue);
+  const humanQuestionRequested = input.status === 'true-human-question' || input.decision === 'true-human-question';
+  const status = humanQuestionRequested
+    ? FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS
+    : input.status ?? input.decision ?? (input.endedAt !== undefined ? 'completed' : 'active');
+  const decision = input.decision ?? (status === 'active' ? undefined : isWorkerWaitingOnHumanStatus(status) ? 'true-human-question' : status);
+  const createdAt = input.createdAt ?? input.startedAt ?? input.endedAt ?? now;
+  const startedAt = input.startedAt ?? createdAt;
+  const endedAt = input.endedAt ?? (status === 'active' || isWorkerWaitingOnHumanStatus(status) ? undefined : now);
+  const durationMs = input.durationMs ?? (startedAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  const verificationResult = input.verificationResult !== undefined
+    ? normalizeWorkerMergeLeaseVerificationResult(input.verificationResult)
+    : undefined;
+  const selectedAssignment = input.selectedAssignment !== undefined
+    ? normalizeCoordinatorAssignment(input.selectedAssignment)
+    : undefined;
+  const promotionTarget = input.promotionTarget === undefined ? undefined : String(input.promotionTarget).trim();
+  const base: Omit<FrontierWorkerMergeLeaseRecord, 'proofHash'> = {
+    kind: FRONTIER_WORKER_MERGE_LEASE_RECORD_KIND,
+    version: FRONTIER_WORKER_MERGE_LEASE_RECORD_VERSION,
+    id: normalizeId(
+      input.id ?? 'worker-merge-lease-record:' + stableHash([
+        input.manifestId,
+        input.taskId,
+        input.queue,
+        input.agentId,
+        input.leaseId,
+        input.leaseKey,
+        assignedScope.kind,
+        assignedScope.scopeId,
+        assignedScope.queueId,
+        assignedScope.queueIds,
+        selectedAssignment,
+        status,
+        decision,
+        createdAt,
+        startedAt,
+        endedAt,
+        promotionTarget
+      ]),
+      'worker merge lease record id'
+    ),
+    manifestId: normalizeId(input.manifestId ?? 'worker', 'worker manifest id'),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.queue ? { queue: input.queue } : assignedScope.queueId ? { queue: assignedScope.queueId } : {}),
+    ...(input.runtime ? { runtime: input.runtime } : {}),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    ...(input.leaseId ? { leaseId: input.leaseId } : {}),
+    ...(input.leaseKey ? { leaseKey: input.leaseKey } : {}),
+    assignedScope,
+    ...(selectedAssignment ? { selectedAssignment } : {}),
+    ...(input.modelId ? { modelId: input.modelId } : {}),
+    ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
+    touchedFiles: uniqueStrings(input.touchedFiles),
+    producedArtifacts: uniqueStrings(input.producedArtifacts),
+    ...(verificationResult ? { verificationResult } : {}),
+    status,
+    ...(decision ? { decision } : {}),
+    ...(promotionTarget ? { promotionTarget } : {}),
+    createdAt,
+    ...(startedAt !== undefined ? { startedAt } : {}),
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+  return {
+    ...base,
+    proofHash: input.proofHash ?? stableHash(redactWorkerValue(base as unknown as JsonValue))
+  };
+}
+
 export function createWorkerOutcomeRecord(input: FrontierWorkerOutcomeRecordInput | FrontierWorkerOutcomeRecord = {} as FrontierWorkerOutcomeRecordInput): FrontierWorkerOutcomeRecord {
   if (isWorkerOutcomeRecord(input)) return cloneWorkerOutcomeRecord(input);
   const now = Date.now();
@@ -1323,15 +2018,275 @@ export function createWorkerOutcomeRecord(input: FrontierWorkerOutcomeRecordInpu
   };
 }
 
+export function createWorkerResultRecord(input: FrontierWorkerResultInput | FrontierWorkerResultRecord = {} as FrontierWorkerResultInput): FrontierWorkerResultRecord {
+  if (isWorkerResultRecord(input)) return cloneWorkerResultRecord(input);
+  const now = Date.now();
+  const worker = normalizeWorkerResultIdentity(input);
+  const modelId = input.modelId ?? input.execution?.modelId ?? input.outcome?.modelChoice;
+  const tokenUsage = input.tokenUsage !== undefined
+    ? normalizeTokenUsage(input.tokenUsage)
+    : input.execution?.tokenUsage
+      ? normalizeTokenUsage(input.execution.tokenUsage)
+      : input.outcome?.usage
+        ? normalizeTokenUsage({
+            input: input.outcome.usage.inputTokens,
+            output: input.outcome.usage.outputTokens,
+            total: input.outcome.usage.totalTokens
+          })
+        : undefined;
+  const changedFiles = normalizeWorkerResultStrings(
+    input.changedFiles ?? input.touchedFiles ?? input.execution?.touchedFiles
+  );
+  const artifacts = normalizeWorkerResultArtifacts(
+    input.artifacts ?? input.producedArtifacts ?? input.execution?.producedArtifacts
+  );
+  const evidencePath = normalizeWorkerResultPath(input.evidencePath ?? input.evidence);
+  const evidencePaths = normalizeWorkerResultEvidencePaths(input.evidencePaths, evidencePath, artifacts);
+  const observedBundleState = input.observedBundleState !== undefined
+    && input.observedBundleState !== null
+    ? createWorkerMergeBundleState(input.observedBundleState)
+    : input.mergeBundleState !== undefined
+      && input.mergeBundleState !== null
+      ? createWorkerMergeBundleState(input.mergeBundleState)
+      : input.bundleState !== undefined && input.bundleState !== null
+        ? createWorkerMergeBundleState(input.bundleState)
+        : undefined;
+  const expectedBundleState = input.expectedBundleState !== undefined
+    && input.expectedBundleState !== null
+    ? createWorkerMergeBundleState(input.expectedBundleState)
+    : input.bundleState !== undefined && input.bundleState !== null
+      ? createWorkerMergeBundleState(input.bundleState)
+      : observedBundleState;
+  const mergeBundleState = observedBundleState;
+  const verificationState = input.verificationState !== undefined
+    && input.verificationState !== null
+    ? normalizeWorkerMergeLeaseVerificationResult(input.verificationState)
+    : input.verificationResult !== undefined && input.verificationResult !== null
+      ? normalizeWorkerMergeLeaseVerificationResult(input.verificationResult)
+      : undefined;
+  const changedFileCount = Math.max(0, Math.floor(input.changedFileCount ?? changedFiles.length));
+  const generatedPatch = input.generatedPatch !== undefined
+    ? !!input.generatedPatch
+    : !!mergeBundleState && mergeBundleState.status !== 'missing' && mergeBundleState.status !== 'unknown';
+  const noChange = input.noChange !== undefined
+    ? !!input.noChange
+    : changedFileCount === 0 && !generatedPatch;
+  const plannedGateCount = normalizeWorkerResultCount(input.plannedGateCount);
+  const selectedGateCount = normalizeWorkerResultCount(input.selectedGateCount);
+  const requiredGateCount = normalizeWorkerResultCount(input.requiredGateCount);
+  const passedGateCount = normalizeWorkerResultCount(input.passedGateCount);
+  const failedGateCount = normalizeWorkerResultCount(input.failedGateCount);
+  const gateStatus = input.gateStatus;
+  const missingPatchReason = normalizeWorkerResultPath(
+    input.missingPatchReason ?? deriveWorkerResultMissingPatchReason({
+      changedFileCount,
+      generatedPatch,
+      noChange,
+      expectedBundleState,
+      observedBundleState: mergeBundleState,
+      evidencePath,
+      evidencePaths
+    })
+  );
+  const completeness = createWorkerResultCompleteness({
+    worker,
+    modelId,
+    tokenUsage,
+    changedFiles,
+    artifacts,
+    evidencePath,
+    evidencePaths,
+    mergeBundleState,
+    verificationState,
+    plannedGateCount,
+    selectedGateCount,
+    requiredGateCount,
+    passedGateCount,
+    failedGateCount,
+    gateStatus,
+    generatedPatch,
+    noChange
+  });
+  const gateBackedTerminalClassification = input.gateBackedTerminalClassification ?? inferWorkerResultGateBackedTerminalClassification({
+    plannedGateCount,
+    selectedGateCount,
+    requiredGateCount,
+    passedGateCount,
+    failedGateCount,
+    gateStatus,
+    completeness
+  });
+  const terminalClassification = input.terminalClassification ?? input.classification ?? inferWorkerResultTerminalClassification({
+    evidencePath,
+    mergeBundleState,
+    verificationState,
+    completeness
+  });
+  const createdAt = input.createdAt ?? input.startedAt ?? input.queuedAt ?? input.endedAt ?? now;
+  const updatedAt = input.updatedAt ?? input.endedAt ?? input.execution?.endedAt ?? createdAt;
+  const endedAt = input.endedAt ?? input.execution?.endedAt;
+  const base: Omit<FrontierWorkerResultRecord, 'proofHash'> = {
+    kind: FRONTIER_WORKER_RESULT_RECORD_KIND,
+    version: FRONTIER_WORKER_RESULT_RECORD_VERSION,
+    id: normalizeId(
+      input.id ?? 'worker-result:' + stableHash([
+        worker.id,
+        worker.agentId,
+        worker.leaseId,
+        worker.taskId,
+        worker.queue,
+        worker.runtime,
+        modelId,
+        evidencePath,
+        expectedBundleState?.bundleId,
+        expectedBundleState?.status,
+        expectedBundleState?.path,
+        mergeBundleState?.bundleId,
+        mergeBundleState?.status,
+        mergeBundleState?.path,
+        observedBundleState?.bundleId,
+        observedBundleState?.status,
+        observedBundleState?.path,
+        missingPatchReason,
+        terminalClassification,
+        plannedGateCount,
+        selectedGateCount,
+        requiredGateCount,
+        passedGateCount,
+        failedGateCount,
+        gateStatus,
+        gateBackedTerminalClassification,
+        changedFileCount,
+        generatedPatch,
+        noChange,
+        createdAt,
+        updatedAt
+      ]),
+      'worker result id'
+    ),
+    worker,
+    ...(modelId ? { modelId } : {}),
+    ...(tokenUsage ? { tokenUsage } : {}),
+    changedFiles,
+    artifacts,
+    ...(evidencePath ? { evidencePath } : {}),
+    evidencePaths,
+    ...(expectedBundleState ? { expectedBundleState } : {}),
+    ...(mergeBundleState ? { observedBundleState: mergeBundleState } : {}),
+    ...(mergeBundleState ? { mergeBundleState } : {}),
+    changedFileCount,
+    generatedPatch,
+    ...(missingPatchReason ? { missingPatchReason } : {}),
+    noChange,
+    ...(plannedGateCount !== undefined ? { plannedGateCount } : {}),
+    ...(selectedGateCount !== undefined ? { selectedGateCount } : {}),
+    ...(requiredGateCount !== undefined ? { requiredGateCount } : {}),
+    ...(passedGateCount !== undefined ? { passedGateCount } : {}),
+    ...(failedGateCount !== undefined ? { failedGateCount } : {}),
+    ...(gateStatus ? { gateStatus } : {}),
+    gateBackedTerminalClassification,
+    actionableDiagnostics: createWorkerResultActionableDiagnostics({
+      completeness,
+      changedFileCount,
+      generatedPatch,
+      missingPatchReason,
+      noChange,
+      plannedGateCount,
+      selectedGateCount,
+      requiredGateCount,
+      passedGateCount,
+      failedGateCount,
+      gateStatus,
+      gateBackedTerminalClassification,
+      expectedBundleState,
+      observedBundleState: mergeBundleState,
+      evidencePaths,
+      inputDiagnostics: input.actionableDiagnostics
+    }),
+    ...(verificationState ? { verificationState } : {}),
+    terminalClassification,
+    createdAt,
+    updatedAt,
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    completeness,
+    ...optionalObject('metadata', input.metadata)
+  };
+  return {
+    ...base,
+    proofHash: stableHash(redactWorkerValue(base as unknown as JsonValue | FrontierWorkerResultRecord))
+  };
+}
+
+export function createWorkerResultEnvelope(
+  input: FrontierWorkerResultEnvelopeInput | FrontierWorkerResultRecord = {} as FrontierWorkerResultEnvelopeInput
+): FrontierWorkerResultEnvelope {
+  const record = isWorkerResultRecord(input) ? input : createWorkerResultRecord(input);
+  return {
+    kind: FRONTIER_WORKER_RESULT_ENVELOPE_KIND,
+    version: FRONTIER_WORKER_RESULT_ENVELOPE_VERSION,
+    changedFiles: record.changedFiles,
+    ...(record.evidencePath ? { evidencePath: record.evidencePath } : {}),
+    evidencePaths: record.evidencePaths,
+    ...(record.plannedGateCount !== undefined ? { plannedGateCount: record.plannedGateCount } : {}),
+    ...(record.selectedGateCount !== undefined ? { selectedGateCount: record.selectedGateCount } : {}),
+    ...(record.requiredGateCount !== undefined ? { requiredGateCount: record.requiredGateCount } : {}),
+    ...(record.passedGateCount !== undefined ? { passedGateCount: record.passedGateCount } : {}),
+    ...(record.failedGateCount !== undefined ? { failedGateCount: record.failedGateCount } : {}),
+    ...(record.gateStatus ? { gateStatus: record.gateStatus } : {}),
+    gateBackedTerminalClassification: record.gateBackedTerminalClassification,
+    terminalClassification: record.terminalClassification
+  };
+}
+
+export const createWorkerTerminalResultEnvelope = createWorkerResultEnvelope;
+
+export function validateWorkerResultRecord(recordOrInput: FrontierWorkerResultRecord | FrontierWorkerResultInput): FrontierWorkerResultCompleteness {
+  return createWorkerResultRecord(recordOrInput).completeness;
+}
+
+export function updateWorkerCoordinatorRecord(
+  recordInput: FrontierWorkerCoordinatorRecord,
+  input: FrontierWorkerCoordinatorRecordInput = {}
+): FrontierWorkerCoordinatorRecord {
+  return createWorkerCoordinatorRecord({
+    id: input.id ?? recordInput.id,
+    manifestId: input.manifestId ?? recordInput.manifestId,
+    taskId: input.taskId ?? recordInput.taskId,
+    queue: input.queue ?? recordInput.queue,
+    runtime: input.runtime ?? recordInput.runtime,
+    agentId: input.agentId ?? recordInput.agentId,
+    role: input.role ?? recordInput.role,
+    queueScope: input.queueScope ?? recordInput.queueScope,
+    selectedAssignment: input.selectedAssignment ?? recordInput.selectedAssignment,
+    leaseKeys: input.leaseKeys ?? recordInput.leaseKeys,
+    verificationGates: input.verificationGates ?? recordInput.verificationGates,
+    terminalDecision: input.terminalDecision ?? recordInput.terminalDecision,
+    followUpQueueItems: input.followUpQueueItems ?? recordInput.followUpQueueItems,
+    status: input.status ?? recordInput.status,
+    startedAt: input.startedAt ?? recordInput.startedAt,
+    endedAt: input.endedAt ?? recordInput.endedAt,
+    durationMs: input.durationMs ?? recordInput.durationMs,
+    tokenUsage: input.tokenUsage ?? recordInput.tokenUsage,
+    metadata: input.metadata ?? recordInput.metadata
+  });
+}
+
 export function createWorkerHeartbeatRecord(input: FrontierWorkerHeartbeatInput | FrontierWorkerHeartbeat = {} as FrontierWorkerHeartbeatInput): FrontierWorkerHeartbeat {
   if (isWorkerHeartbeatRecord(input)) return cloneWorkerHeartbeatRecord(input);
   const now = Date.now();
   const lastSeenAt = input.lastSeenAt ?? now;
   const status = input.status ?? (input.waitingReason ? 'waiting' : 'active');
+  const progress = input.progress !== undefined ? normalizeWorkerHeartbeatProgress(input.progress) : undefined;
+  const currentTicket = input.currentTicket !== undefined ? normalizeWorkerHeartbeatTicket(input.currentTicket) : undefined;
+  const tokenUsage = input.tokenUsage !== undefined ? normalizeTokenUsage(input.tokenUsage) : undefined;
+  const metadata = input.metadata !== undefined ? toJsonObject(input.metadata) : undefined;
   const base: Omit<FrontierWorkerHeartbeat, 'proofHash'> = {
     kind: FRONTIER_WORKER_HEARTBEAT_KIND,
     version: FRONTIER_WORKER_HEARTBEAT_VERSION,
-    id: normalizeId(input.id ?? 'worker-heartbeat:' + stableHash([input.agentId, input.leaseId, input.taskId, input.queue, input.modelId, status, lastSeenAt]), 'worker heartbeat id'),
+    id: normalizeId(
+      input.id ?? 'worker-heartbeat:' + stableHash([input.agentId, input.leaseId, input.taskId, input.queue, input.modelId, status, lastSeenAt, progress, currentTicket]),
+      'worker heartbeat id'
+    ),
     ...(input.agentId ? { agentId: input.agentId } : {}),
     ...(input.leaseId ? { leaseId: input.leaseId } : {}),
     ...(input.taskId ? { taskId: input.taskId } : {}),
@@ -1341,11 +2296,11 @@ export function createWorkerHeartbeatRecord(input: FrontierWorkerHeartbeatInput 
     status,
     lastSeenAt,
     ...(input.waitingReason ? { waitingReason: input.waitingReason } : {}),
-    ...(input.progress ? { progress: normalizeHeartbeatProgress(input.progress) } : {}),
-    ...(input.currentTicket ? { currentTicket: normalizeHeartbeatTicket(input.currentTicket) } : {}),
-    ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
+    ...(progress !== undefined ? { progress } : {}),
+    ...(currentTicket !== undefined ? { currentTicket } : {}),
+    ...(tokenUsage !== undefined ? { tokenUsage } : {}),
     producedArtifactCount: Math.max(0, Math.floor(input.producedArtifactCount ?? 0)),
-    ...optionalObject('metadata', input.metadata)
+    ...(metadata !== undefined ? { metadata } : {})
   };
   return {
     ...base,
@@ -1382,6 +2337,16 @@ export function updateWorkerHeartbeatRecord(
   recordInput: FrontierWorkerHeartbeat,
   input: FrontierWorkerHeartbeatInput = {}
 ): FrontierWorkerHeartbeat {
+  const progress = input.progress !== undefined
+    ? normalizeWorkerHeartbeatProgress({ ...(recordInput.progress ?? {}), ...input.progress } as FrontierWorkerHeartbeatProgressInput)
+    : recordInput.progress;
+  const currentTicket = input.currentTicket !== undefined
+    ? normalizeWorkerHeartbeatTicket({ ...(recordInput.currentTicket ?? {}), ...input.currentTicket })
+    : recordInput.currentTicket;
+  const tokenUsage = input.tokenUsage !== undefined
+    ? normalizeTokenUsage({ ...(recordInput.tokenUsage ?? {}), ...input.tokenUsage })
+    : recordInput.tokenUsage;
+  const metadata = input.metadata !== undefined ? toJsonObject(input.metadata) : recordInput.metadata;
   return createWorkerHeartbeatRecord({
     id: input.id ?? recordInput.id,
     agentId: input.agentId ?? recordInput.agentId,
@@ -1393,12 +2358,12 @@ export function updateWorkerHeartbeatRecord(
     status: input.status ?? recordInput.status,
     lastSeenAt: input.lastSeenAt ?? recordInput.lastSeenAt,
     waitingReason: input.waitingReason ?? recordInput.waitingReason,
-    progress: input.progress ?? recordInput.progress,
-    currentTicket: input.currentTicket ?? recordInput.currentTicket,
-    tokenUsage: input.tokenUsage ?? recordInput.tokenUsage,
+    ...(progress !== undefined ? { progress } : {}),
+    ...(currentTicket !== undefined ? { currentTicket } : {}),
+    ...(tokenUsage !== undefined ? { tokenUsage } : {}),
     producedArtifactCount: input.producedArtifactCount ?? recordInput.producedArtifactCount,
-    metadata: input.metadata ?? recordInput.metadata
-  });
+    ...(metadata !== undefined ? { metadata } : {})
+  } as FrontierWorkerHeartbeatInput);
 }
 
 export function createWorkerDedupeIndex(records: readonly (FrontierWorkerRecord | FrontierWorkerRecordInput)[] = []): FrontierWorkerDedupeIndex {
@@ -1504,6 +2469,29 @@ export function createWorkerHeartbeatDashboard(heartbeats: readonly (FrontierWor
   };
 }
 
+export function createWorkerMergeLeaseDashboard(
+  records: readonly (FrontierWorkerMergeLeaseRecord | FrontierWorkerMergeLeaseRecordInput)[]
+): FrontierWorkerMergeLeaseDashboard {
+  const normalized = records.map((record) => createWorkerMergeLeaseRecord(record));
+  const rowsByAgent = new Map<string, FrontierWorkerMergeLeaseRecord[]>();
+  for (const record of normalized) {
+    const key = mergeLeaseRecordGroupKey(record);
+    const current = rowsByAgent.get(key);
+    if (current) current.push(record);
+    else rowsByAgent.set(key, [record]);
+  }
+  const activeAgents = Array.from(rowsByAgent.entries())
+    .map(([id, group]) => buildWorkerMergeLeaseAgentRow(id, group))
+    .sort(compareWorkerMergeLeaseAgentRows);
+  return {
+    kind: FRONTIER_WORKER_MERGE_LEASE_DASHBOARD_KIND,
+    version: 1,
+    records: normalized,
+    activeAgents,
+    summary: summarizeWorkerMergeLeaseRows(activeAgents, normalized)
+  };
+}
+
 export function createWorkerRegistryGraph(
   manifestOrCompiled: FrontierWorkerManifest | FrontierWorkerCompiled,
   options: { generatedAt?: number; package?: string; metadata?: JsonObject } = {}
@@ -1525,6 +2513,125 @@ export function createWorkerRegistryGraph(
     edges,
     metadata: options.metadata
   });
+}
+
+function mergeLeaseRecordGroupKey(record: FrontierWorkerMergeLeaseRecord): string {
+  return record.agentId ?? record.leaseId ?? record.taskId ?? record.id;
+}
+
+function mergeLeaseRecordAt(record: FrontierWorkerMergeLeaseRecord): number {
+  return record.endedAt ?? record.startedAt ?? record.createdAt;
+}
+
+function compareWorkerMergeLeaseAgentRows(left: FrontierWorkerMergeLeaseAgentRow, right: FrontierWorkerMergeLeaseAgentRow): number {
+  const leftActive = isWorkerMergeLeaseLiveStatus(left.status);
+  const rightActive = isWorkerMergeLeaseLiveStatus(right.status);
+  if (leftActive !== rightActive) return leftActive ? -1 : 1;
+  if (right.latestAt !== left.latestAt) return right.latestAt - left.latestAt;
+  return left.title.localeCompare(right.title);
+}
+
+function isWorkerMergeLeaseLiveStatus(status: string): boolean {
+  return status === 'active' || isWorkerWaitingOnHumanStatus(status);
+}
+
+export function isWorkerSessionFailedStatus(status: string): boolean {
+  return status === 'failed';
+}
+
+export function isWorkerSessionBlockedStatus(status: string): boolean {
+  return status === 'blocked';
+}
+
+export function isWorkerWaitingOnHumanStatus(status: string): boolean {
+  return status === FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS;
+}
+
+export function isWorkerSessionWaitingOnHumanStatus(status: string): boolean {
+  return isWorkerWaitingOnHumanStatus(status);
+}
+
+function buildWorkerMergeLeaseAgentRow(id: string, records: readonly FrontierWorkerMergeLeaseRecord[]): FrontierWorkerMergeLeaseAgentRow {
+  const sorted = [...records].sort((left, right) => mergeLeaseRecordAt(left) - mergeLeaseRecordAt(right));
+  const latest = sorted[sorted.length - 1];
+  const modelIds = uniqueStrings(records.map((record) => record.modelId).filter((value): value is string => !!value));
+  const leaseIds = uniqueStrings(records.map((record) => record.leaseId).filter((value): value is string => !!value));
+  const taskIds = uniqueStrings(records.map((record) => record.taskId).filter((value): value is string => !!value));
+  const queues = uniqueStrings(records.map((record) => record.queue).filter((value): value is string => !!value));
+  const statuses = uniqueStrings(records.map((record) => record.status));
+  const promotionTargets = uniqueStrings(records.map((record) => record.promotionTarget).filter((value): value is string => !!value));
+  const touchedFiles = uniqueStrings(records.flatMap((record) => record.touchedFiles));
+  const producedArtifacts = uniqueStrings(records.flatMap((record) => record.producedArtifacts));
+  const tokenUsage: FrontierWorkerTokenUsage = {};
+  let tokenUsageSeen = false;
+  for (const record of records) {
+    if (record.tokenUsage?.input !== undefined) {
+      tokenUsage.input = (tokenUsage.input ?? 0) + record.tokenUsage.input;
+      tokenUsageSeen = true;
+    }
+    if (record.tokenUsage?.output !== undefined) {
+      tokenUsage.output = (tokenUsage.output ?? 0) + record.tokenUsage.output;
+      tokenUsageSeen = true;
+    }
+    if (record.tokenUsage?.total !== undefined) {
+      tokenUsage.total = (tokenUsage.total ?? 0) + record.tokenUsage.total;
+      tokenUsageSeen = true;
+    }
+  }
+  const row: FrontierWorkerMergeLeaseAgentRow = {
+    id,
+    title: latest.agentId ? titleFromId(latest.agentId) : titleFromId(id),
+    ...(latest.agentId ? { agentId: latest.agentId } : {}),
+    ...(latest.leaseId ? { leaseId: latest.leaseId } : {}),
+    ...(latest.taskId ? { taskId: latest.taskId } : {}),
+    ...(latest.queue ? { queue: latest.queue } : {}),
+    ...(latest.runtime ? { runtime: latest.runtime } : {}),
+    status: latest.status,
+    ...(latest.decision ? { decision: latest.decision } : {}),
+    assignedScope: latest.assignedScope,
+    ...(latest.selectedAssignment ? { selectedAssignment: latest.selectedAssignment } : {}),
+    ...(latest.promotionTarget ? { promotionTarget: latest.promotionTarget } : {}),
+    ...(latest.modelId ? { modelId: latest.modelId } : {}),
+    modelIds,
+    ...(tokenUsageSeen ? { tokenUsage } : {}),
+    touchedFiles,
+    producedArtifacts,
+    ...(latest.verificationResult ? { verificationResult: latest.verificationResult } : {}),
+    recordCount: records.length,
+    createdAt: Math.min(...records.map((record) => record.createdAt)),
+    latestAt: Math.max(...records.map((record) => mergeLeaseRecordAt(record))),
+    recordIds: records.map((record) => record.id),
+    leaseIds,
+    taskIds,
+    queues,
+    statuses,
+    promotionTargets,
+    ...(latest.metadata ? { metadata: latest.metadata } : {})
+  };
+  return {
+    ...row,
+    summary: formatWorkerMergeLeaseAgentRow(row)
+  };
+}
+
+function formatWorkerMergeLeaseAgentRow(row: FrontierWorkerMergeLeaseAgentRow): string {
+  const scope = row.assignedScope.queueId ?? row.assignedScope.scopeId ?? row.assignedScope.kind;
+  const assignment = row.selectedAssignment?.title ?? row.selectedAssignment?.queueItemId ?? row.selectedAssignment?.taskId ?? row.selectedAssignment?.id;
+  const verification = row.verificationResult ? 'verify=' + row.verificationResult.status : undefined;
+  const parts = [
+    row.title,
+    'status=' + row.status,
+    row.decision ? 'decision=' + row.decision : undefined,
+    row.modelId ? 'model=' + row.modelId : undefined,
+    scope ? 'scope=' + scope : undefined,
+    assignment ? 'assignment=' + assignment : undefined,
+    row.promotionTarget ? 'promote=' + row.promotionTarget : undefined,
+    verification,
+    row.touchedFiles.length ? 'files=' + row.touchedFiles.length : undefined,
+    row.producedArtifacts.length ? 'artifacts=' + row.producedArtifacts.length : undefined,
+    row.recordCount > 1 ? 'records=' + row.recordCount : undefined
+  ].filter((value): value is string => !!value);
+  return parts.join(' · ');
 }
 
 export function traceWorkerImpact(
@@ -1618,7 +2725,7 @@ export function decodeWorkerJsonl(text: string): JsonValue[] {
     .map((line) => JSON.parse(line) as JsonValue);
 }
 
-export function redactWorkerValue<T extends JsonValue | FrontierWorkerManifest | FrontierWorkerSession | FrontierWorkerRecord | FrontierWorkerOutcomeRecord | FrontierWorkerExecutionRecord | FrontierWorkerHeartbeat>(
+export function redactWorkerValue<T extends JsonValue | FrontierWorkerManifest | FrontierWorkerSession | FrontierWorkerRecord | FrontierWorkerOutcomeRecord | FrontierWorkerExecutionRecord | FrontierWorkerCoordinatorRecord | FrontierWorkerHeartbeat | FrontierWorkerResultRecord | FrontierWorkerMergeBundleState>(
   value: T,
   redactions: readonly string[] = ['token', 'secret', 'password', 'authorization', 'cookie', 'credential']
 ): T {
@@ -1782,6 +2889,504 @@ function normalizeAsset(input: FrontierWorkerAssetInput): FrontierWorkerAsset {
   };
 }
 
+function normalizeWorkerResultIdentity(input: FrontierWorkerResultInput): FrontierWorkerResultWorkerIdentity {
+  const worker = isRecord(input.worker) ? input.worker : undefined;
+  const agentId = input.agentId ?? (typeof worker?.agentId === 'string' ? worker.agentId : undefined);
+  const leaseId = input.leaseId ?? (typeof worker?.leaseId === 'string' ? worker.leaseId : undefined);
+  const taskId = input.taskId ?? (typeof worker?.taskId === 'string' ? worker.taskId : undefined);
+  const queue = input.queue ?? (typeof worker?.queue === 'string' ? worker.queue : undefined);
+  const runtime = input.runtime ?? (typeof worker?.runtime === 'string' ? worker.runtime : undefined);
+  const id = input.workerId ?? (typeof worker?.id === 'string' ? worker.id : undefined);
+  const generatedId = id ?? (agentId || leaseId || taskId || queue || runtime
+    ? 'worker-result-worker:' + stableHash([agentId, leaseId, taskId, queue, runtime])
+    : undefined);
+  return {
+    ...(generatedId ? { id: generatedId } : {}),
+    ...(agentId ? { agentId } : {}),
+    ...(leaseId ? { leaseId } : {}),
+    ...(taskId ? { taskId } : {}),
+    ...(queue ? { queue } : {}),
+    ...(runtime ? { runtime } : {})
+  };
+}
+
+function normalizeWorkerResultStrings(values: readonly (string | undefined | null)[] | undefined): string[] {
+  return uniqueStrings(values);
+}
+
+function normalizeWorkerResultArtifacts(values: readonly (string | FrontierWorkerAssetInput | undefined | null)[] | undefined): string[] {
+  const out: string[] = [];
+  if (!values) return out;
+  for (const value of values) {
+    if (typeof value === 'string') {
+      const normalized = value.trim();
+      if (normalized && !out.includes(normalized)) out.push(normalized);
+      continue;
+    }
+    if (!isRecord(value)) continue;
+    const candidate = [value.id, value.path, value.uri].find((item): item is string => typeof item === 'string' && item.trim().length !== 0);
+    if (!candidate) continue;
+    const normalized = candidate.trim();
+    if (normalized && !out.includes(normalized)) out.push(normalized);
+  }
+  return out;
+}
+
+function normalizeWorkerResultPath(value: string | undefined): string | undefined {
+  const normalized = typeof value === 'string' ? value.trim() : '';
+  return normalized || undefined;
+}
+
+function normalizeWorkerResultEvidencePaths(
+  values: readonly (string | FrontierWorkerAssetInput | undefined | null)[] | undefined,
+  evidencePath?: string,
+  artifacts: readonly (string | FrontierWorkerAssetInput | undefined | null)[] = []
+): string[] {
+  return normalizeWorkerResultArtifacts([...(values ?? []), ...(evidencePath ? [evidencePath] : []), ...artifacts]);
+}
+
+function normalizeWorkerResultDiagnostic(
+  value: string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue
+): FrontierWorkerResultDiagnostic {
+  if (typeof value === 'string') {
+    return {
+      code: 'worker-result-diagnostic',
+      message: value,
+      severity: 'info'
+    };
+  }
+  const base: FrontierWorkerResultDiagnostic = {
+    code: value.code ?? 'worker-result-diagnostic',
+    message: value.message,
+    ...(value.field ? { field: value.field } : {}),
+    ...(value.hint ? { hint: value.hint } : {}),
+    severity: value.severity ?? 'warning',
+    ...(value.targetId ? { targetId: value.targetId } : {}),
+    ...optionalObject('metadata', isRecord(value) ? (value as FrontierWorkerResultDiagnosticInput).metadata : undefined)
+  };
+  return base;
+}
+
+function normalizeWorkerResultDiagnostics(
+  values: readonly (string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue)[] | undefined
+): FrontierWorkerResultDiagnostic[] {
+  const out: FrontierWorkerResultDiagnostic[] = [];
+  const seen = new Set<string>();
+  for (const value of values ?? []) {
+    const diagnostic = normalizeWorkerResultDiagnostic(value);
+    const key = [
+      diagnostic.code,
+      diagnostic.field ?? '',
+      diagnostic.severity,
+      diagnostic.targetId ?? '',
+      diagnostic.message,
+      diagnostic.hint ?? ''
+    ].join('\u0000');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(diagnostic);
+  }
+  return out;
+}
+
+function createWorkerResultActionableDiagnostics(input: {
+  completeness: FrontierWorkerResultCompleteness;
+  changedFileCount: number;
+  generatedPatch: boolean;
+  missingPatchReason?: string;
+  noChange: boolean;
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  gateBackedTerminalClassification?: FrontierWorkerResultGateBackedTerminalClassification;
+  expectedBundleState?: FrontierWorkerMergeBundleState;
+  observedBundleState?: FrontierWorkerMergeBundleState;
+  evidencePaths: readonly string[];
+  inputDiagnostics?: readonly (string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue)[];
+}): FrontierWorkerResultDiagnostic[] {
+  const derived: (string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue)[] = [...input.completeness.issues];
+  const missingGateFields = [
+    'plannedGateCount',
+    'selectedGateCount',
+    'requiredGateCount',
+    'passedGateCount',
+    'failedGateCount',
+    'gateStatus'
+  ].filter((field) => input.completeness.missingFields.includes(field));
+  if (missingGateFields.length > 0) {
+    derived.push({
+      code: 'missing-gate',
+      message: 'worker result is missing explicit gate counts or gate status',
+      field: missingGateFields[0],
+      severity: 'error',
+      targetId: 'worker-result',
+      hint: 'Record planned, selected, required, passed, failed, and gate status fields instead of inferring verification from command strings.'
+    });
+  }
+  if (
+    input.gateBackedTerminalClassification === 'gate-backed-failed-gate'
+    || input.gateStatus === 'failed'
+    || (input.failedGateCount ?? 0) > 0
+  ) {
+    derived.push({
+      code: 'failed-gate',
+      message: 'worker result records a failed verification gate',
+      field: 'gateStatus',
+      severity: 'error',
+      targetId: 'worker-result',
+      hint: 'Review the gate counts and rerun or repair the worker result after the failed verification gate is resolved.'
+    });
+  }
+  if (input.expectedBundleState && input.observedBundleState) {
+    if (
+      input.expectedBundleState.bundleId !== input.observedBundleState.bundleId
+      || input.expectedBundleState.status !== input.observedBundleState.status
+      || input.expectedBundleState.path !== input.observedBundleState.path
+      || input.expectedBundleState.currentHead !== input.observedBundleState.currentHead
+      || input.expectedBundleState.sourceHead !== input.observedBundleState.sourceHead
+    ) {
+      derived.push({
+        code: 'bundle-state-mismatch',
+        message: 'expected bundle state does not match the observed bundle state',
+        field: 'expectedBundleState',
+        severity: 'warning',
+        hint: 'Review the merge collector output and update the expected bundle state or regenerate the patch bundle.'
+      });
+    }
+  } else if (input.expectedBundleState && !input.observedBundleState) {
+    derived.push({
+      code: 'missing-observed-bundle-state',
+      message: 'expected bundle state was recorded without an observed bundle state',
+      field: 'observedBundleState',
+      severity: 'warning',
+      hint: 'Attach the observed merge bundle state collected from the worker run.'
+    });
+  }
+  if (input.generatedPatch && input.changedFileCount === 0) {
+    derived.push({
+      code: 'generated-patch-without-changes',
+      message: 'generatedPatch is true but changedFileCount is zero',
+      field: 'generatedPatch',
+      severity: 'warning',
+      hint: 'Confirm the worker actually emitted a patch or clear generatedPatch for a no-change run.'
+    });
+  } else if (!input.generatedPatch) {
+    derived.push({
+      code: 'missing-patch',
+      message: input.missingPatchReason ?? 'worker result did not capture a generated patch',
+      field: 'missingPatchReason',
+      severity: input.noChange ? 'info' : 'warning',
+      ...(input.missingPatchReason ? { hint: input.missingPatchReason } : {
+        hint: input.noChange
+          ? 'Mark the run as no-change or attach the patch artifact if it exists.'
+          : 'Attach the generated patch or mark the run as no-change when no edits were made.'
+      })
+    });
+  }
+  if (input.noChange && input.changedFileCount > 0) {
+    derived.push({
+      code: 'no-change-with-files',
+      message: 'noChange is true but changedFileCount is greater than zero',
+      field: 'noChange',
+      severity: 'warning',
+      hint: 'Set noChange only when the worker produced no file changes.'
+    });
+  }
+  return normalizeWorkerResultDiagnostics([...(derived as (string | FrontierWorkerResultDiagnosticInput | FrontierWorkerResultCompletenessIssue)[]), ...(input.inputDiagnostics ?? [])]);
+}
+
+function deriveWorkerResultMissingPatchReason(input: {
+  changedFileCount: number;
+  generatedPatch: boolean;
+  noChange: boolean;
+  expectedBundleState?: FrontierWorkerMergeBundleState;
+  observedBundleState?: FrontierWorkerMergeBundleState;
+  evidencePath?: string;
+  evidencePaths: readonly string[];
+}): string | undefined {
+  if (input.generatedPatch) return undefined;
+  if (input.noChange || input.changedFileCount === 0) {
+    return 'worker reported no file changes';
+  }
+  if (!input.observedBundleState || input.observedBundleState.status === 'missing' || input.observedBundleState.status === 'unknown') {
+    return 'merge bundle state was not recorded';
+  }
+  if (input.expectedBundleState && input.observedBundleState && input.expectedBundleState.status !== input.observedBundleState.status) {
+    return 'expected and observed bundle states diverged before a patch artifact was attached';
+  }
+  if (!input.evidencePath && input.evidencePaths.length === 0) {
+    return 'evidence paths were not recorded for the bundle run';
+  }
+  return 'patch artifact was not attached';
+}
+
+export function createWorkerMergeBundleState(
+  input: FrontierWorkerMergeBundleStateInput | FrontierWorkerMergeBundleState | null | undefined
+): FrontierWorkerMergeBundleState {
+  if (!input) {
+    return {
+      kind: FRONTIER_WORKER_MERGE_BUNDLE_STATE_KIND,
+      version: FRONTIER_WORKER_MERGE_BUNDLE_STATE_VERSION,
+      status: 'unknown'
+    };
+  }
+  if (isWorkerMergeBundleState(input)) return cloneWorkerMergeBundleState(input);
+  return {
+    kind: FRONTIER_WORKER_MERGE_BUNDLE_STATE_KIND,
+    version: FRONTIER_WORKER_MERGE_BUNDLE_STATE_VERSION,
+    ...(input.bundleId ? { bundleId: input.bundleId } : {}),
+    status: input.status ?? 'unknown',
+    ...(input.path ? { path: input.path } : {}),
+    ...(input.currentHead ? { currentHead: input.currentHead } : {}),
+    ...(input.sourceHead ? { sourceHead: input.sourceHead } : {}),
+    ...(input.checkedAt !== undefined ? { checkedAt: Math.max(0, Math.floor(input.checkedAt)) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function createWorkerResultCompleteness(input: {
+  worker: FrontierWorkerResultWorkerIdentity;
+  modelId?: string;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  changedFiles: readonly string[];
+  artifacts: readonly string[];
+  evidencePath?: string;
+  evidencePaths?: readonly string[];
+  mergeBundleState?: FrontierWorkerMergeBundleState;
+  verificationState?: FrontierWorkerMergeLeaseVerificationResult;
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  generatedPatch?: boolean;
+  noChange?: boolean;
+}): FrontierWorkerResultCompleteness {
+  const requiredFields = [
+    'worker',
+    'modelId',
+    'tokenUsage',
+    'changedFiles',
+    'artifacts',
+    'evidencePaths',
+    'mergeBundleState',
+    'verificationState',
+    'plannedGateCount',
+    'selectedGateCount',
+    'requiredGateCount',
+    'passedGateCount',
+    'failedGateCount',
+    'gateStatus'
+  ];
+  const missingFields: string[] = [];
+  const issues: FrontierWorkerResultCompletenessIssue[] = [];
+  const workerHasIdentity = !!(input.worker.id || input.worker.agentId || input.worker.leaseId || input.worker.taskId || input.worker.queue || input.worker.runtime);
+  if (!workerHasIdentity) addMissing('worker', 'worker result is missing worker identity; add worker, agentId, leaseId, taskId, queue, or runtime');
+  if (input.modelId === undefined || input.modelId.trim().length === 0) addMissing('modelId', 'worker result is missing modelId; add the model that produced the run');
+  if (!input.tokenUsage || Object.keys(input.tokenUsage).length === 0) addMissing('tokenUsage', 'worker result is missing tokenUsage; add input, output, and total token counts');
+  if (input.changedFiles.length === 0 && !input.noChange) addMissing('changedFiles', 'worker result is missing changedFiles; add the files the worker touched or mark the run as no-change');
+  if (input.artifacts.length === 0) addMissing('artifacts', 'worker result is missing artifacts; add produced artifact paths or ids');
+  if (!(input.evidencePath || (input.evidencePaths && input.evidencePaths.length !== 0))) addMissing('evidencePaths', 'worker result is missing evidence paths; add the evidence file or directory');
+  if (!input.mergeBundleState || input.mergeBundleState.status === 'missing') addMissing('mergeBundleState', 'worker result is missing merge bundle state; add the merge bundle status or mark the result as evidence-only');
+  if (!input.verificationState) addMissing('verificationState', 'worker result is missing verificationState; add the verification outcome or command');
+  if (input.plannedGateCount === undefined) addMissing('plannedGateCount', 'worker result is missing plannedGateCount; add the total number of verification gates planned for the run');
+  if (input.selectedGateCount === undefined) addMissing('selectedGateCount', 'worker result is missing selectedGateCount; add the gates selected for this result');
+  if (input.requiredGateCount === undefined) addMissing('requiredGateCount', 'worker result is missing requiredGateCount; add the number of gates required to pass');
+  if (input.passedGateCount === undefined) addMissing('passedGateCount', 'worker result is missing passedGateCount; add the number of gates that passed');
+  if (input.failedGateCount === undefined) addMissing('failedGateCount', 'worker result is missing failedGateCount; add the number of gates that failed');
+  if (input.gateStatus === undefined) addMissing('gateStatus', 'worker result is missing gateStatus; add the verification gate status');
+  return {
+    complete: missingFields.length === 0,
+    requiredFields,
+    missingFields,
+    issues
+  };
+
+  function addMissing(field: string, message: string): void {
+    missingFields.push(field);
+    issues.push({
+      code: 'missing-field',
+      field,
+      message,
+      targetId: 'worker-result',
+      severity: 'error',
+      hint: field === 'mergeBundleState'
+        ? 'Use createWorkerMergeBundleState or copy the bundle state from the merge collector.'
+        : field === 'verificationState'
+          ? 'Use createWorkerMergeLeaseRecord().verificationResult or add the verification command and status.'
+          : field === 'plannedGateCount' || field === 'selectedGateCount' || field === 'requiredGateCount' || field === 'passedGateCount' || field === 'failedGateCount' || field === 'gateStatus'
+            ? 'Record the gate summary from the verification ledger instead of inferring it from raw command strings.'
+          : undefined
+    });
+  }
+}
+
+function normalizeWorkerResultCount(value: number | undefined): number | undefined {
+  return value !== undefined ? Math.max(0, Math.floor(value)) : undefined;
+}
+
+function inferWorkerResultGateBackedTerminalClassification(input: {
+  plannedGateCount?: number;
+  selectedGateCount?: number;
+  requiredGateCount?: number;
+  passedGateCount?: number;
+  failedGateCount?: number;
+  gateStatus?: FrontierWorkerCoordinatorGateStatus;
+  completeness: FrontierWorkerResultCompleteness;
+}): FrontierWorkerResultGateBackedTerminalClassification {
+  const missing = new Set(input.completeness.missingFields);
+  if (
+    missing.has('plannedGateCount')
+    || missing.has('selectedGateCount')
+    || missing.has('requiredGateCount')
+    || missing.has('passedGateCount')
+    || missing.has('failedGateCount')
+    || missing.has('gateStatus')
+  ) {
+    return 'gate-backed-missing-gate';
+  }
+  if ((input.failedGateCount ?? 0) > 0 || input.gateStatus === 'failed') {
+    return 'gate-backed-failed-gate';
+  }
+  if (
+    input.gateStatus === 'passed'
+    && (input.requiredGateCount ?? 0) <= (input.selectedGateCount ?? 0)
+    && (input.requiredGateCount ?? 0) <= (input.passedGateCount ?? 0)
+  ) {
+    return 'gate-backed-complete';
+  }
+  if (
+    input.gateStatus === 'passed'
+    || input.gateStatus === 'pending'
+    || input.gateStatus === 'running'
+    || input.gateStatus === 'blocked'
+    || input.gateStatus === 'skipped'
+  ) {
+    return 'gate-backed-incomplete';
+  }
+  return 'gate-backed-unknown';
+}
+
+function inferWorkerResultTerminalClassification(input: {
+  evidencePath?: string;
+  mergeBundleState?: FrontierWorkerMergeBundleState;
+  verificationState?: FrontierWorkerMergeLeaseVerificationResult;
+  completeness: FrontierWorkerResultCompleteness;
+}): FrontierWorkerResultTerminalClassification {
+  if (input.completeness.complete) return 'complete';
+  const missing = new Set(input.completeness.missingFields);
+  if (input.evidencePath && missing.has('worker') && missing.has('modelId') && missing.has('tokenUsage') && missing.has('artifacts') && missing.has('mergeBundleState') && missing.has('verificationState') && !missing.has('changedFiles')) {
+    return 'evidence-only';
+  }
+  if (missing.has('mergeBundleState')) return 'missing-bundle';
+  if (missing.has('verificationState')) return 'missing-verification';
+  return 'incomplete';
+}
+
+function isWorkerMergeBundleState(value: unknown): value is FrontierWorkerMergeBundleState {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_MERGE_BUNDLE_STATE_KIND;
+}
+
+function cloneWorkerMergeBundleState(record: FrontierWorkerMergeBundleState): FrontierWorkerMergeBundleState {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerMergeBundleState;
+}
+
+function normalizeCoordinatorQueueScope(
+  input: FrontierWorkerCoordinatorQueueScopeInput | undefined,
+  queue: string | undefined
+): FrontierWorkerCoordinatorQueueScope {
+  const queueId = input?.queueId ?? queue;
+  const queueIds = uniqueStrings(input?.queueIds ?? (queueId ? [queueId] : []));
+  return {
+    kind: input?.kind ?? (queueId ? 'queue' : 'scope'),
+    ...(input?.scopeId ? { scopeId: input.scopeId } : {}),
+    ...(queueId ? { queueId: normalizeId(queueId, 'worker coordinator queue id') } : {}),
+    queueIds,
+    ...optionalObject('metadata', input?.metadata)
+  };
+}
+
+function normalizeCoordinatorAssignment(
+  input: FrontierWorkerCoordinatorAssignmentInput | FrontierWorkerCoordinatorAssignment | string
+): FrontierWorkerCoordinatorAssignment {
+  if (typeof input === 'string') {
+    return {
+      id: normalizeId(input, 'worker coordinator assignment id'),
+      title: input,
+      status: 'selected'
+    };
+  }
+  const title = input.title ?? input.taskId ?? input.queueItemId ?? input.id ?? 'selected assignment';
+  return {
+    id: normalizeId(input.id ?? title, 'worker coordinator assignment id'),
+    ...(input.queueId ? { queueId: normalizeId(input.queueId, 'worker coordinator assignment queue id') } : {}),
+    ...(input.queueItemId ? { queueItemId: input.queueItemId } : {}),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.scopeId ? { scopeId: input.scopeId } : {}),
+    ...(input.leaseKey ? { leaseKey: input.leaseKey } : {}),
+    title,
+    status: input.status ?? 'selected',
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeCoordinatorVerificationGate(
+  input: FrontierWorkerCoordinatorVerificationGateInput | string
+): FrontierWorkerCoordinatorVerificationGate {
+  if (typeof input === 'string') {
+    return {
+      id: input,
+      name: input,
+      status: 'pending',
+      required: false
+    };
+  }
+  const name = input.name ?? input.id ?? 'verification-gate';
+  return {
+    id: normalizeId(input.id ?? name, 'worker coordinator verification gate id'),
+    name,
+    status: input.status ?? 'pending',
+    ...(input.command ? { command: input.command } : {}),
+    required: input.required ?? false,
+    ...(input.startedAt !== undefined ? { startedAt: input.startedAt } : {}),
+    ...(input.endedAt !== undefined ? { endedAt: input.endedAt } : {}),
+    ...(input.durationMs !== undefined ? { durationMs: Math.max(0, Math.floor(input.durationMs)) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeCoordinatorTerminalDecision(
+  input: FrontierWorkerCoordinatorTerminalDecisionInput | FrontierWorkerCoordinatorTerminalDecision
+): FrontierWorkerCoordinatorTerminalDecision {
+  const status = input.status ?? 'committed';
+  return {
+    status,
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.decidedAt !== undefined ? { decidedAt: input.decidedAt } : {}),
+    ...(input.decisionId ? { decisionId: input.decisionId } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeCoordinatorFollowUpQueueItem(
+  input: FrontierWorkerCoordinatorFollowUpQueueItemInput | string
+): FrontierWorkerCoordinatorFollowUpQueueItem {
+  if (typeof input === 'string') return { queueItemId: input };
+  return {
+    ...(input.queueId ? { queueId: normalizeId(input.queueId, 'worker coordinator follow-up queue id') } : {}),
+    ...(input.queueItemId ? { queueItemId: input.queueItemId } : {}),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.leaseKey ? { leaseKey: input.leaseKey } : {}),
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.status ? { status: input.status } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
 function normalizeTokenUsage(input: FrontierWorkerTokenUsageInput): FrontierWorkerTokenUsage {
   return {
     ...(input.input !== undefined ? { input: Math.max(0, Math.floor(input.input)) } : {}),
@@ -1791,28 +3396,14 @@ function normalizeTokenUsage(input: FrontierWorkerTokenUsageInput): FrontierWork
   };
 }
 
-function normalizeHeartbeatProgress(input: FrontierWorkerHeartbeatProgressInput): FrontierWorkerHeartbeatProgress {
-  const completed = input.completed === undefined ? undefined : Math.max(0, Math.floor(input.completed));
-  const total = input.total === undefined ? undefined : Math.max(0, Math.floor(input.total));
-  const inferredRatio = completed !== undefined && total !== undefined && total > 0
-    ? Math.min(1, completed / total)
-    : undefined;
-  const ratio = input.ratio === undefined ? inferredRatio : Math.max(0, Math.min(1, Number(input.ratio)));
+function normalizeWorkerMergeLeaseVerificationResult(
+  input: FrontierWorkerMergeLeaseVerificationResultInput | FrontierWorkerMergeLeaseVerificationResult
+): FrontierWorkerMergeLeaseVerificationResult {
   return {
-    ...(completed !== undefined ? { completed } : {}),
-    ...(total !== undefined ? { total } : {}),
-    ...(Number.isFinite(ratio) ? { ratio } : {}),
+    status: input.status ?? 'unknown',
+    ...(input.command ? { command: input.command } : {}),
     ...(input.summary ? { summary: input.summary } : {}),
-    ...optionalObject('metadata', input.metadata)
-  };
-}
-
-function normalizeHeartbeatTicket(input: FrontierWorkerHeartbeatTicketInput): FrontierWorkerHeartbeatTicket {
-  return {
-    id: normalizeId(input.id, 'worker heartbeat ticket id'),
-    ...(input.title ? { title: input.title } : {}),
-    ...(input.summary ? { summary: input.summary } : {}),
-    ...(input.status ? { status: input.status } : {}),
+    ...(input.checkedAt !== undefined ? { checkedAt: Math.max(0, Math.floor(input.checkedAt)) } : {}),
     ...optionalObject('metadata', input.metadata)
   };
 }
@@ -1935,12 +3526,21 @@ function summarizeWorker(
 }
 
 function summarizeSession(records: readonly FrontierWorkerRecord[]): FrontierWorkerSessionSummary {
+  let okCount = 0;
+  let failedCount = 0;
+  let waitingOnHumanCount = 0;
+  for (const record of records) {
+    if (record.status === 'ok') okCount++;
+    // Keep human-question waits visible as their own live state instead of
+    // folding them into terminal error buckets.
+    else if (isWorkerSessionWaitingOnHumanStatus(record.status)) waitingOnHumanCount++;
+    else if (isWorkerSessionFailedStatus(record.status)) failedCount++;
+  }
   return {
     recordCount: records.length,
-    okCount: records.filter((record) => record.status === 'ok').length,
-    failedCount: records.filter((record) => record.status === 'failed').length,
-    blockedCount: records.filter((record) => record.status === 'blocked').length,
-    waitingOnHumanCount: records.filter((record) => record.status === 'waiting-on-human').length,
+    okCount,
+    failedCount,
+    waitingOnHumanCount,
     retryCount: records.filter((record) => record.status === 'retrying' || record.nextRetryAt !== undefined).length,
     dedupedCount: records.filter((record) => record.status === 'deduped').length,
     timedOutCount: records.filter((record) => record.status === 'timed-out').length,
@@ -1958,11 +3558,15 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
   let finishedCount = 0;
   let latestSeenAt: number | undefined;
   let producedArtifactCount = 0;
-  const tokenUsage: FrontierWorkerTokenUsage = {};
+  let progressCount = 0;
   const progresses: FrontierWorkerHeartbeatProgress[] = [];
-  const currentTickets: FrontierWorkerHeartbeatTicket[] = [];
-  const tokenUsages: FrontierWorkerTokenUsage[] = [];
+  const heartbeatMetadatas: JsonObject[] = [];
+  const progressMetadatas: JsonObject[] = [];
+  const tokenUsage: FrontierWorkerTokenUsage = {};
   let tokenUsageSeen = false;
+  const tokenUsages: FrontierWorkerTokenUsage[] = [];
+  const tokenUsageMetadatas: JsonObject[] = [];
+  const currentTicketsById = new Map<string, { ticket: FrontierWorkerHeartbeatTicket; lastSeenAt: number }>();
   for (const heartbeat of heartbeats) {
     if (heartbeat.status === 'active') activeCount++;
     else if (heartbeat.status === 'waiting') waitingCount++;
@@ -1970,9 +3574,12 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
     else if (heartbeat.status === 'finished') finishedCount++;
     latestSeenAt = latestSeenAt === undefined ? heartbeat.lastSeenAt : Math.max(latestSeenAt, heartbeat.lastSeenAt);
     producedArtifactCount += heartbeat.producedArtifactCount;
-    if (heartbeat.progress) progresses.push(heartbeat.progress);
-    if (heartbeat.currentTicket) currentTickets.push(heartbeat.currentTicket);
-    if (heartbeat.tokenUsage) tokenUsages.push(heartbeat.tokenUsage);
+    if (heartbeat.metadata) heartbeatMetadatas.push(heartbeat.metadata);
+    if (heartbeat.progress) {
+      progressCount++;
+      progresses.push(heartbeat.progress);
+      if (heartbeat.progress.metadata) progressMetadatas.push(heartbeat.progress.metadata);
+    }
     if (heartbeat.tokenUsage?.input !== undefined) {
       tokenUsage.input = (tokenUsage.input ?? 0) + heartbeat.tokenUsage.input;
       tokenUsageSeen = true;
@@ -1985,7 +3592,21 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
       tokenUsage.total = (tokenUsage.total ?? 0) + heartbeat.tokenUsage.total;
       tokenUsageSeen = true;
     }
+    if (heartbeat.tokenUsage) {
+      tokenUsages.push(heartbeat.tokenUsage);
+      if (heartbeat.tokenUsage.metadata) tokenUsageMetadatas.push(heartbeat.tokenUsage.metadata);
+    }
+    if (heartbeat.currentTicket) {
+      const current = currentTicketsById.get(heartbeat.currentTicket.id);
+      if (!current || heartbeat.lastSeenAt >= current.lastSeenAt) {
+        currentTicketsById.set(heartbeat.currentTicket.id, { ticket: heartbeat.currentTicket, lastSeenAt: heartbeat.lastSeenAt });
+      }
+    }
   }
+  const currentTickets = Array.from(currentTicketsById.values())
+    .sort((left, right) => left.lastSeenAt - right.lastSeenAt || left.ticket.id.localeCompare(right.ticket.id))
+    .map((entry) => entry.ticket);
+  const currentTicketMetadatas = currentTickets.flatMap((ticket) => (ticket.metadata ? [ticket.metadata] : []));
   return {
     heartbeatCount: heartbeats.length,
     activeCount,
@@ -1999,12 +3620,143 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
     queues: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.queue).filter((value): value is string => !!value)),
     modelIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.modelId).filter((value): value is string => !!value)),
     producedArtifactCount,
-    progressCount: progresses.length,
+    progressCount,
     progresses,
-    currentTicketIds: uniqueStrings(currentTickets.map((ticket) => ticket.id)),
+    heartbeatMetadatas,
+    progressMetadatas,
+    currentTicketIds: currentTickets.map((ticket) => ticket.id),
     currentTickets,
     tokenUsages,
+    currentTicketMetadatas,
+    tokenUsageMetadatas,
     ...(tokenUsageSeen ? { tokenUsage } : {})
+  };
+}
+
+function summarizeWorkerMergeLeaseRows(
+  rows: readonly FrontierWorkerMergeLeaseAgentRow[],
+  records: readonly FrontierWorkerMergeLeaseRecord[]
+): FrontierWorkerMergeLeaseSummary {
+  let activeCount = 0;
+  let completedCount = 0;
+  let appliedCount = 0;
+  let rerunCount = 0;
+  let conflictCount = 0;
+  let waitingOnHumanCount = 0;
+  let trueHumanQuestionCount = 0;
+  let latestAt: number | undefined;
+  const tokenUsage: FrontierWorkerTokenUsage = {};
+  let tokenUsageSeen = false;
+  for (const row of rows) {
+    if (row.status === 'active') activeCount++;
+    else if (row.status === 'completed') completedCount++;
+    else if (row.status === 'applied') appliedCount++;
+    else if (row.status === 'rerun') rerunCount++;
+    else if (row.status === 'conflict') conflictCount++;
+    else if (isWorkerWaitingOnHumanStatus(row.status)) waitingOnHumanCount++;
+    if (row.decision === 'true-human-question') trueHumanQuestionCount++;
+    latestAt = latestAt === undefined ? row.latestAt : Math.max(latestAt, row.latestAt);
+    if (row.tokenUsage?.input !== undefined) {
+      tokenUsage.input = (tokenUsage.input ?? 0) + row.tokenUsage.input;
+      tokenUsageSeen = true;
+    }
+    if (row.tokenUsage?.output !== undefined) {
+      tokenUsage.output = (tokenUsage.output ?? 0) + row.tokenUsage.output;
+      tokenUsageSeen = true;
+    }
+    if (row.tokenUsage?.total !== undefined) {
+      tokenUsage.total = (tokenUsage.total ?? 0) + row.tokenUsage.total;
+      tokenUsageSeen = true;
+    }
+  }
+  const agentIds = uniqueStrings(rows.map((row) => row.agentId ?? row.id));
+  const leaseIds = uniqueStrings(rows.flatMap((row) => row.leaseIds));
+  const taskIds = uniqueStrings(rows.flatMap((row) => row.taskIds));
+  const queues = uniqueStrings(rows.flatMap((row) => row.queues));
+  const promotionTargets = uniqueStrings(rows.flatMap((row) => row.promotionTargets));
+  const modelIds = uniqueStrings(rows.flatMap((row) => row.modelIds));
+  const touchedFileCount = uniqueStrings(records.flatMap((record) => record.touchedFiles)).length;
+  const producedArtifactCount = uniqueStrings(records.flatMap((record) => record.producedArtifacts)).length;
+  return {
+    recordCount: records.length,
+    agentCount: rows.length,
+    activeCount,
+    completedCount,
+    appliedCount,
+    rerunCount,
+    conflictCount,
+    waitingOnHumanCount,
+    trueHumanQuestionCount,
+    ...(latestAt !== undefined ? { latestAt } : {}),
+    agentIds,
+    leaseIds,
+    taskIds,
+    queues,
+    promotionTargets,
+    modelIds,
+    touchedFileCount,
+    producedArtifactCount,
+    ...(tokenUsageSeen ? { tokenUsage } : {})
+  };
+}
+
+function normalizeWorkerHeartbeatProgress(
+  input: FrontierWorkerHeartbeatProgressInput | FrontierWorkerHeartbeatProgress | undefined
+): FrontierWorkerHeartbeatProgress | undefined {
+  if (!input) return undefined;
+  const completed = typeof input.completed === 'number' && Number.isFinite(input.completed) ? input.completed : undefined;
+  const total = typeof input.total === 'number' && Number.isFinite(input.total) ? input.total : undefined;
+  const ratio = typeof input.ratio === 'number' && Number.isFinite(input.ratio) ? input.ratio : undefined;
+  const hasData =
+    completed !== undefined ||
+    total !== undefined ||
+    ratio !== undefined ||
+    input.summary !== undefined ||
+    input.reason !== undefined ||
+    input.status !== undefined ||
+    input.metadata !== undefined;
+  if (!hasData) return undefined;
+  const derivedRatio = completed !== undefined && total !== undefined && total > 0 ? completed / total : undefined;
+  const status = input.status ?? (derivedRatio !== undefined || ratio !== undefined ? 'known' : 'unknown');
+  const resolvedRatio = derivedRatio ?? ratio;
+  const summary = input.summary ?? (status === 'known' && completed !== undefined && total !== undefined ? completed + ' of ' + total + ' complete' : undefined);
+  return {
+    status,
+    completed: completed ?? null,
+    total: total ?? null,
+    ratio: resolvedRatio !== undefined && Number.isFinite(resolvedRatio) ? resolvedRatio : null,
+    ...(summary !== undefined ? { summary } : {}),
+    ...(input.reason !== undefined ? { reason: input.reason } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeWorkerHeartbeatTicket(
+  input: FrontierWorkerHeartbeatTicketInput | FrontierWorkerHeartbeatTicket | undefined
+): FrontierWorkerHeartbeatTicket | undefined {
+  if (!input) return undefined;
+  const hasData =
+    input.id !== undefined ||
+    input.title !== undefined ||
+    input.summary !== undefined ||
+    input.status !== undefined ||
+    input.taskId !== undefined ||
+    input.queue !== undefined ||
+    input.leaseId !== undefined ||
+    input.metadata !== undefined;
+  if (!hasData) return undefined;
+  const id = input.id ?? 'worker-ticket:' + stableHash([input.taskId, input.queue, input.leaseId, input.title, input.summary, input.status]);
+  const title = input.title ?? input.summary ?? input.taskId ?? input.queue ?? input.leaseId ?? 'Current ticket';
+  const status = input.status ?? (input.title || input.summary || input.taskId || input.queue || input.leaseId ? 'known' : 'unknown');
+  return {
+    id: normalizeId(id, 'worker heartbeat current ticket id'),
+    title,
+    status,
+    ...(input.summary !== undefined ? { summary: input.summary } : {}),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.queue ? { queue: input.queue } : {}),
+    ...(input.leaseId ? { leaseId: input.leaseId } : {}),
+    ...optionalObject('metadata', input.metadata)
   };
 }
 
@@ -2199,8 +3951,20 @@ function isWorkerRecord(value: unknown): value is FrontierWorkerRecord {
   return isRecord(value) && value.kind === FRONTIER_WORKER_RECORD_KIND;
 }
 
+function isWorkerResultRecord(value: unknown): value is FrontierWorkerResultRecord {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_RESULT_RECORD_KIND;
+}
+
 function isWorkerExecutionRecord(value: unknown): value is FrontierWorkerExecutionRecord {
   return isRecord(value) && value.kind === FRONTIER_WORKER_EXECUTION_RECORD_KIND;
+}
+
+function isWorkerCoordinatorRecord(value: unknown): value is FrontierWorkerCoordinatorRecord {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_COORDINATOR_RECORD_KIND;
+}
+
+function isWorkerMergeLeaseRecord(value: unknown): value is FrontierWorkerMergeLeaseRecord {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_MERGE_LEASE_RECORD_KIND;
 }
 
 function isWorkerHeartbeatRecord(value: unknown): value is FrontierWorkerHeartbeat {
@@ -2215,8 +3979,8 @@ function isTerminalStatus(status: string): boolean {
   return status === 'ok' || status === 'failed' || status === 'cancelled' || status === 'deduped' || status === 'timed-out' || status === 'partial';
 }
 
-function isWorkerWaitingOnHumanStatus(status: string): boolean {
-  return status === 'waiting-on-human';
+function isCoordinatorTerminalStatus(status: string): boolean {
+  return status === 'committed' || status === 'superseded' || status === 'conflict-blocked' || status === 'rerun' || status === 'rejected' || status === 'failed' || status === 'skipped';
 }
 
 function cloneWorkerManifest(manifest: FrontierWorkerManifest): FrontierWorkerManifest {
@@ -2227,12 +3991,24 @@ function cloneWorkerRecord(record: FrontierWorkerRecord): FrontierWorkerRecord {
   return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerRecord;
 }
 
+function cloneWorkerResultRecord(record: FrontierWorkerResultRecord): FrontierWorkerResultRecord {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerResultRecord;
+}
+
 function cloneWorkerOutcomeRecord(record: FrontierWorkerOutcomeRecord): FrontierWorkerOutcomeRecord {
   return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerOutcomeRecord;
 }
 
 function cloneWorkerExecutionRecord(record: FrontierWorkerExecutionRecord): FrontierWorkerExecutionRecord {
   return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerExecutionRecord;
+}
+
+function cloneWorkerCoordinatorRecord(record: FrontierWorkerCoordinatorRecord): FrontierWorkerCoordinatorRecord {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerCoordinatorRecord;
+}
+
+function cloneWorkerMergeLeaseRecord(record: FrontierWorkerMergeLeaseRecord): FrontierWorkerMergeLeaseRecord {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerMergeLeaseRecord;
 }
 
 function cloneWorkerHeartbeatRecord(record: FrontierWorkerHeartbeat): FrontierWorkerHeartbeat {
