@@ -256,6 +256,8 @@ const record = recordWorkerResult(worker, {
 
 `createWorkerExecutionRecord` gives agent runtimes a small, portable handoff record: `taskId`, `agentId`, `modelId`, token usage, touched files, produced artifacts, start/end timestamps, duration, and terminal status. `createWorkerRecord` accepts the same data under `record.execution` so queue adapters can emit one stable shape without coupling to this repository.
 
+`waiting-on-human` is a live worker state, not a failed or blocked terminal outcome. `createWorkerExecutionRecord`, `createWorkerRecord`, and `recordWorkerResult` preserve that state without assigning `endedAt` or `execution`, and `createWorkerSession` counts it separately from `failed` and `blocked` records so question loops can stay visible without being folded into error totals.
+
 Realtime dashboards can group these records by agent, model, queue, and terminal status, then surface token usage, run time, touched files, and artifacts without parsing logs. Autonomous merge queues can consume the same record to decide whether a run is complete, what files or artifacts changed, and what should be attached to the next handoff or retry.
 
 ## Outcome Records

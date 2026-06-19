@@ -278,6 +278,20 @@ const failedRecord = createWorkerRecord({
 assert.strictEqual(failedRecord.status, 'failed');
 assert.strictEqual(failedRecord.execution.terminalStatus, 'failed');
 assert.strictEqual(failedRecord.execution.durationMs, 150);
+const waitingOnHumanExecution = createWorkerExecutionRecord({
+  taskId: 'thumbnail.generate',
+  agentId: 'agent:human-wait',
+  modelId: 'gpt-5.4-mini',
+  terminalStatus: 'waiting-on-human',
+  startedAt: 1500,
+  endedAt: 1650,
+  tokenUsage: { input: 200, output: 10, total: 210 },
+  touchedFiles: ['packages/frontier-worker/src/index.ts'],
+  producedArtifacts: ['evidence/waiting-on-human-worker-run.json']
+});
+assert.strictEqual(waitingOnHumanExecution.terminalStatus, 'waiting-on-human');
+assert.strictEqual(waitingOnHumanExecution.endedAt, undefined);
+assert.strictEqual(waitingOnHumanExecution.durationMs, undefined);
 
 const heartbeatActive = createWorkerHeartbeatRecord({
   agentId: 'agent:alpha',
@@ -469,8 +483,23 @@ const waitingOnHumanRecord = createWorkerRecord({
   queue: 'media',
   status: 'waiting-on-human',
   startedAt: 1680,
+  endedAt: 1675,
   error: 'needs product answer'
 });
+assert.strictEqual(waitingOnHumanRecord.status, 'waiting-on-human');
+assert.strictEqual(waitingOnHumanRecord.endedAt, undefined);
+assert.strictEqual(waitingOnHumanRecord.durationMs, undefined);
+assert.strictEqual(waitingOnHumanRecord.execution, undefined);
+const waitingOnHumanResult = recordWorkerResult(compiled, {
+  taskId: 'thumbnail.generate',
+  status: 'waiting-on-human',
+  startedAt: 1685,
+  endedAt: 1695,
+  error: 'needs product answer'
+}, { now: 1695 });
+assert.strictEqual(waitingOnHumanResult.status, 'waiting-on-human');
+assert.strictEqual(waitingOnHumanResult.endedAt, undefined);
+assert.strictEqual(waitingOnHumanResult.durationMs, undefined);
 const mixedWaitingSession = appendWorkerSessionRecord(
   appendWorkerSessionRecord(createWorkerSession({ id: 'worker-session-2', manifestId: manifest.id }), blockedRecord, 1675),
   waitingOnHumanRecord,

@@ -1192,10 +1192,15 @@ export function createWorkerRecord(input: FrontierWorkerRecordInput = {}): Front
         })
     : undefined;
   const status = input.status ?? execution?.terminalStatus ?? 'ok';
+  const waitingOnHuman = isWorkerWaitingOnHumanStatus(status);
   const startedAt = input.startedAt ?? execution?.startedAt;
-  const endedAt = input.endedAt ?? execution?.endedAt ?? (isTerminalStatus(status) ? now : undefined);
-  const durationMs = input.durationMs ?? execution?.durationMs ?? (startedAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
-  const normalizedExecution = execution
+  const endedAt = waitingOnHuman
+    ? undefined
+    : input.endedAt ?? execution?.endedAt ?? (isTerminalStatus(status) ? now : undefined);
+  const durationMs = waitingOnHuman
+    ? undefined
+    : input.durationMs ?? execution?.durationMs ?? (startedAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  const normalizedExecution = !waitingOnHuman && execution
     ? {
         ...execution,
         taskId: input.taskId ?? execution.taskId ?? 'worker-task',
@@ -1254,8 +1259,11 @@ export function createWorkerExecutionRecord(input: FrontierWorkerExecutionRecord
   const now = Date.now();
   const status = input.terminalStatus ?? 'ok';
   const startedAt = input.startedAt ?? input.endedAt ?? now;
-  const endedAt = input.endedAt ?? (isTerminalStatus(status) ? now : undefined);
-  const durationMs = input.durationMs ?? (endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  const waitingOnHuman = isWorkerWaitingOnHumanStatus(status);
+  const endedAt = waitingOnHuman ? undefined : input.endedAt ?? (isTerminalStatus(status) ? now : undefined);
+  const durationMs = waitingOnHuman
+    ? undefined
+    : input.durationMs ?? (endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
   return {
     kind: FRONTIER_WORKER_EXECUTION_RECORD_KIND,
     version: FRONTIER_WORKER_EXECUTION_RECORD_VERSION,
@@ -2205,6 +2213,10 @@ function isWorkerSession(value: unknown): value is FrontierWorkerSession {
 
 function isTerminalStatus(status: string): boolean {
   return status === 'ok' || status === 'failed' || status === 'cancelled' || status === 'deduped' || status === 'timed-out' || status === 'partial';
+}
+
+function isWorkerWaitingOnHumanStatus(status: string): boolean {
+  return status === 'waiting-on-human';
 }
 
 function cloneWorkerManifest(manifest: FrontierWorkerManifest): FrontierWorkerManifest {
