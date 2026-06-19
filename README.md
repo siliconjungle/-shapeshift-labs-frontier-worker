@@ -266,9 +266,9 @@ Because the record is plain JSON with a proof hash, it can be replayed, redacted
 
 ## Heartbeat Records
 
-`createWorkerHeartbeatRecord` models the live agent pulse separately from the execution handoff. Heartbeats carry `lastSeenAt`, `taskId`, `waitingReason`, `modelId`, `leaseId`, token usage, and a produced artifact count so dashboards can track active, waiting, idle, and finished agents without mutating the execution record itself.
+`createWorkerHeartbeatRecord` models the live agent pulse separately from the execution handoff. Heartbeats carry `lastSeenAt`, `taskId`, `waitingReason`, `modelId`, `leaseId`, progress, current-ticket metadata, token usage, and a produced artifact count so dashboards can track active, waiting, idle, and finished agents without mutating the execution record itself.
 
-`createWorkerHeartbeatDashboard` consumes a heartbeat stream and derives the latest live state per agent or lease. That makes it suitable for swarm control panels and status pages that need to show stale leases, waiting reasons, token burn, and artifact production in real time.
+`createWorkerHeartbeatDashboard` consumes a heartbeat stream and derives the latest live state per agent or lease. That makes it suitable for swarm control panels and status pages that need to show stale leases, waiting reasons, token burn, progress snapshots, current tickets, token metadata, and artifact production in real time.
 
 ## Runtime Bridges
 

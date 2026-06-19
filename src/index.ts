@@ -162,6 +162,38 @@ export interface FrontierWorkerTokenUsage {
   metadata?: JsonObject;
 }
 
+export interface FrontierWorkerHeartbeatProgressInput {
+  completed?: number;
+  total?: number;
+  ratio?: number;
+  summary?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeatProgress {
+  completed?: number;
+  total?: number;
+  ratio?: number;
+  summary?: string;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerHeartbeatTicketInput {
+  id: string;
+  title?: string;
+  summary?: string;
+  status?: string;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeatTicket {
+  id: string;
+  title?: string;
+  summary?: string;
+  status?: string;
+  metadata?: JsonObject;
+}
+
 export interface FrontierWorkerOutcomeUsageInput {
   inputTokens?: number;
   cachedInputTokens?: number;
@@ -324,6 +356,8 @@ export interface FrontierWorkerHeartbeatInput {
   status?: FrontierWorkerHeartbeatStatus;
   lastSeenAt?: number;
   waitingReason?: string;
+  progress?: FrontierWorkerHeartbeatProgressInput;
+  currentTicket?: FrontierWorkerHeartbeatTicketInput;
   tokenUsage?: FrontierWorkerTokenUsageInput;
   producedArtifactCount?: number;
   metadata?: unknown;
@@ -342,6 +376,8 @@ export interface FrontierWorkerHeartbeat {
   status: FrontierWorkerHeartbeatStatus;
   lastSeenAt: number;
   waitingReason?: string;
+  progress?: FrontierWorkerHeartbeatProgress;
+  currentTicket?: FrontierWorkerHeartbeatTicket;
   tokenUsage?: FrontierWorkerTokenUsage;
   producedArtifactCount: number;
   metadata?: JsonObject;
@@ -361,6 +397,11 @@ export interface FrontierWorkerHeartbeatSummary {
   queues: string[];
   modelIds: string[];
   producedArtifactCount: number;
+  progressCount: number;
+  progresses: FrontierWorkerHeartbeatProgress[];
+  currentTicketIds: string[];
+  currentTickets: FrontierWorkerHeartbeatTicket[];
+  tokenUsages: FrontierWorkerTokenUsage[];
   tokenUsage?: FrontierWorkerTokenUsage;
 }
 
@@ -1292,6 +1333,8 @@ export function createWorkerHeartbeatRecord(input: FrontierWorkerHeartbeatInput 
     status,
     lastSeenAt,
     ...(input.waitingReason ? { waitingReason: input.waitingReason } : {}),
+    ...(input.progress ? { progress: normalizeHeartbeatProgress(input.progress) } : {}),
+    ...(input.currentTicket ? { currentTicket: normalizeHeartbeatTicket(input.currentTicket) } : {}),
     ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
     producedArtifactCount: Math.max(0, Math.floor(input.producedArtifactCount ?? 0)),
     ...optionalObject('metadata', input.metadata)
@@ -1332,8 +1375,6 @@ export function updateWorkerHeartbeatRecord(
   input: FrontierWorkerHeartbeatInput = {}
 ): FrontierWorkerHeartbeat {
   return createWorkerHeartbeatRecord({
-    ...recordInput,
-    ...input,
     id: input.id ?? recordInput.id,
     agentId: input.agentId ?? recordInput.agentId,
     leaseId: input.leaseId ?? recordInput.leaseId,
@@ -1344,6 +1385,8 @@ export function updateWorkerHeartbeatRecord(
     status: input.status ?? recordInput.status,
     lastSeenAt: input.lastSeenAt ?? recordInput.lastSeenAt,
     waitingReason: input.waitingReason ?? recordInput.waitingReason,
+    progress: input.progress ?? recordInput.progress,
+    currentTicket: input.currentTicket ?? recordInput.currentTicket,
     tokenUsage: input.tokenUsage ?? recordInput.tokenUsage,
     producedArtifactCount: input.producedArtifactCount ?? recordInput.producedArtifactCount,
     metadata: input.metadata ?? recordInput.metadata
@@ -1740,6 +1783,32 @@ function normalizeTokenUsage(input: FrontierWorkerTokenUsageInput): FrontierWork
   };
 }
 
+function normalizeHeartbeatProgress(input: FrontierWorkerHeartbeatProgressInput): FrontierWorkerHeartbeatProgress {
+  const completed = input.completed === undefined ? undefined : Math.max(0, Math.floor(input.completed));
+  const total = input.total === undefined ? undefined : Math.max(0, Math.floor(input.total));
+  const inferredRatio = completed !== undefined && total !== undefined && total > 0
+    ? Math.min(1, completed / total)
+    : undefined;
+  const ratio = input.ratio === undefined ? inferredRatio : Math.max(0, Math.min(1, Number(input.ratio)));
+  return {
+    ...(completed !== undefined ? { completed } : {}),
+    ...(total !== undefined ? { total } : {}),
+    ...(Number.isFinite(ratio) ? { ratio } : {}),
+    ...(input.summary ? { summary: input.summary } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeHeartbeatTicket(input: FrontierWorkerHeartbeatTicketInput): FrontierWorkerHeartbeatTicket {
+  return {
+    id: normalizeId(input.id, 'worker heartbeat ticket id'),
+    ...(input.title ? { title: input.title } : {}),
+    ...(input.summary ? { summary: input.summary } : {}),
+    ...(input.status ? { status: input.status } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
 function normalizeOutcomeUsage(input: FrontierWorkerOutcomeUsageInput): FrontierWorkerOutcomeUsage {
   return {
     ...(input.inputTokens !== undefined ? { inputTokens: Math.max(0, Math.floor(input.inputTokens)) } : {}),
@@ -1882,6 +1951,9 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
   let latestSeenAt: number | undefined;
   let producedArtifactCount = 0;
   const tokenUsage: FrontierWorkerTokenUsage = {};
+  const progresses: FrontierWorkerHeartbeatProgress[] = [];
+  const currentTickets: FrontierWorkerHeartbeatTicket[] = [];
+  const tokenUsages: FrontierWorkerTokenUsage[] = [];
   let tokenUsageSeen = false;
   for (const heartbeat of heartbeats) {
     if (heartbeat.status === 'active') activeCount++;
@@ -1890,6 +1962,9 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
     else if (heartbeat.status === 'finished') finishedCount++;
     latestSeenAt = latestSeenAt === undefined ? heartbeat.lastSeenAt : Math.max(latestSeenAt, heartbeat.lastSeenAt);
     producedArtifactCount += heartbeat.producedArtifactCount;
+    if (heartbeat.progress) progresses.push(heartbeat.progress);
+    if (heartbeat.currentTicket) currentTickets.push(heartbeat.currentTicket);
+    if (heartbeat.tokenUsage) tokenUsages.push(heartbeat.tokenUsage);
     if (heartbeat.tokenUsage?.input !== undefined) {
       tokenUsage.input = (tokenUsage.input ?? 0) + heartbeat.tokenUsage.input;
       tokenUsageSeen = true;
@@ -1916,6 +1991,11 @@ function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): Fr
     queues: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.queue).filter((value): value is string => !!value)),
     modelIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.modelId).filter((value): value is string => !!value)),
     producedArtifactCount,
+    progressCount: progresses.length,
+    progresses,
+    currentTicketIds: uniqueStrings(currentTickets.map((ticket) => ticket.id)),
+    currentTickets,
+    tokenUsages,
     ...(tokenUsageSeen ? { tokenUsage } : {})
   };
 }

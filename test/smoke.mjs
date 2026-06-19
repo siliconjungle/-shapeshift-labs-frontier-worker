@@ -287,14 +287,55 @@ const heartbeatActive = createWorkerHeartbeatRecord({
   modelId: 'gpt-5.4-mini',
   status: 'active',
   lastSeenAt: 1700,
-  tokenUsage: { input: 1200, output: 80, total: 1280 },
+  metadata: { source: 'worker-pulse' },
+  progress: {
+    completed: 3,
+    total: 10,
+    metadata: { phase: 'thumbnail-upload' }
+  },
+  currentTicket: {
+    id: 'ticket:alpha',
+    title: 'Upload thumbnail',
+    summary: 'Publishing the hero thumbnail artifact',
+    status: 'known',
+    metadata: { priority: 'high' }
+  },
+  tokenUsage: {
+    input: 1200,
+    output: 80,
+    total: 1280,
+    metadata: { source: 'worker-pulse' }
+  },
   producedArtifactCount: 1
 });
+assert.strictEqual(heartbeatActive.metadata.source, 'worker-pulse');
+assert.strictEqual(heartbeatActive.progress.metadata.phase, 'thumbnail-upload');
+assert.strictEqual(heartbeatActive.progress.ratio, 0.3);
+assert.strictEqual(heartbeatActive.currentTicket.metadata.priority, 'high');
+assert.strictEqual(heartbeatActive.tokenUsage.metadata.source, 'worker-pulse');
 const heartbeatWaiting = updateWorkerHeartbeatRecord(heartbeatActive, {
   status: 'waiting',
   lastSeenAt: 1750,
   waitingReason: 'uploading-result',
-  tokenUsage: { input: 1250, output: 90, total: 1340 },
+  progress: {
+    completed: 4,
+    total: 10,
+    summary: '4 of 10 complete',
+    metadata: { phase: 'upload' }
+  },
+  currentTicket: {
+    id: 'ticket:beta',
+    title: 'Wait for upload',
+    summary: 'Waiting for the artifact upload to complete',
+    status: 'known',
+    metadata: { stage: 'upload' }
+  },
+  tokenUsage: {
+    input: 1250,
+    output: 90,
+    total: 1340,
+    metadata: { source: 'worker-update' }
+  },
   producedArtifactCount: 2
 });
 const heartbeatIdle = createWorkerHeartbeatRecord({
@@ -316,6 +357,7 @@ const heartbeatFinished = createWorkerHeartbeatRecord({
   modelId: 'gpt-5.4-mini',
   status: 'finished',
   lastSeenAt: 1775,
+  progress: { completed: 10, total: 10, summary: 'All work complete' },
   tokenUsage: { input: 400, output: 80, total: 480 },
   producedArtifactCount: 4
 });
@@ -327,7 +369,18 @@ const heartbeatActiveLater = createWorkerHeartbeatRecord({
   modelId: 'gpt-5.4-mini',
   status: 'active',
   lastSeenAt: 1790,
-  tokenUsage: { input: 100, output: 0, total: 100 },
+  progress: { ratio: 1 / 3, summary: '1 of 3 complete' },
+  currentTicket: {
+    id: 'ticket:gamma',
+    title: 'Drain queue tail',
+    status: 'known'
+  },
+  tokenUsage: {
+    input: 100,
+    output: 0,
+    total: 100,
+    metadata: { source: 'worker-tail' }
+  },
   producedArtifactCount: 1
 });
 const dashboard = createWorkerHeartbeatDashboard([
@@ -345,12 +398,30 @@ assert.strictEqual(dashboard.summary.idleCount, 1);
 assert.strictEqual(dashboard.summary.finishedCount, 1);
 assert.strictEqual(dashboard.summary.latestSeenAt, 1790);
 assert.strictEqual(dashboard.summary.producedArtifactCount, 7);
+assert.strictEqual(dashboard.summary.progressCount, 3);
+assert.deepStrictEqual(dashboard.summary.currentTicketIds, ['ticket:beta', 'ticket:gamma']);
+assert.strictEqual(dashboard.summary.currentTickets.length, 2);
+assert.strictEqual(dashboard.summary.currentTickets[0].id, 'ticket:beta');
+assert.strictEqual(dashboard.summary.currentTickets[0].metadata.stage, 'upload');
+assert.strictEqual(dashboard.summary.currentTickets[1].id, 'ticket:gamma');
+assert.strictEqual(dashboard.summary.currentTickets[1].title, 'Drain queue tail');
+assert.strictEqual(dashboard.summary.tokenUsages[0].metadata.source, 'worker-update');
+assert.strictEqual(dashboard.summary.tokenUsages[3].metadata.source, 'worker-tail');
 assert.strictEqual(dashboard.summary.tokenUsage.total, 1920);
 assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').status, 'waiting');
 assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').tokenUsage.total, 1340);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').tokenUsage.metadata.source, 'worker-update');
 assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').producedArtifactCount, 2);
 assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').waitingReason, 'uploading-result');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').progress.completed, 4);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').progress.total, 10);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').progress.ratio, 0.4);
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').metadata.source, 'worker-pulse');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').progress.metadata.phase, 'upload');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').currentTicket.id, 'ticket:beta');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:alpha').currentTicket.metadata.stage, 'upload');
 assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:delta').status, 'active');
+assert.strictEqual(dashboard.live.find((heartbeat) => heartbeat.leaseId === 'lease:delta').currentTicket.id, 'ticket:gamma');
 assert.strictEqual(completedExecution.producedArtifacts.length, 2);
 
 let dedupe = createWorkerDedupeIndex([record]);
