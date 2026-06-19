@@ -5,6 +5,7 @@ import {
   compileWorker,
   createWorkerDedupeIndex,
   createWorkerManifest,
+  createWorkerExecutionRecord,
   createWorkerProof,
   createWorkerRecord,
   createWorkerRegistryGraph,
@@ -100,6 +101,21 @@ const asyncPlan = await planWorkerTaskAsync(compiled, { taskId: 'thumbnail.gener
 });
 assert.strictEqual(asyncPlan.runnable, true);
 
+const completedExecution = createWorkerExecutionRecord({
+  taskId: 'thumbnail.generate',
+  agentId: 'agent:alpha',
+  modelId: 'gpt-5.4-mini',
+  terminalStatus: 'ok',
+  startedAt: 1200,
+  endedAt: 1400,
+  tokenUsage: { input: 1200, output: 80, total: 1280 },
+  touchedFiles: ['packages/frontier-worker/src/index.ts', 'packages/frontier-worker/README.md'],
+  producedArtifacts: ['evidence/worker-execution.json', 'artifacts/merge-queue.json']
+});
+assert.strictEqual(completedExecution.durationMs, 200);
+assert.deepStrictEqual(completedExecution.touchedFiles, ['packages/frontier-worker/src/index.ts', 'packages/frontier-worker/README.md']);
+assert.deepStrictEqual(completedExecution.producedArtifacts, ['evidence/worker-execution.json', 'artifacts/merge-queue.json']);
+
 const record = recordWorkerResult(compiled, {
   taskId: 'thumbnail.generate',
   attempt: 1,
@@ -107,12 +123,16 @@ const record = recordWorkerResult(compiled, {
   endedAt: 1400,
   output: { uri: 's3://assets/hero/thumb256.jpg' },
   logs: [{ level: 'info', message: 'generated thumbnail', at: 1300 }],
-  traceIds: ['trace-1']
+  traceIds: ['trace-1'],
+  execution: completedExecution
 }, { now: 1400 });
 assert.strictEqual(record.status, 'ok');
 assert.strictEqual(record.durationMs, 200);
 assert.strictEqual(record.patches[0].value.uri, 's3://assets/hero/thumb256.jpg');
 assert.strictEqual(record.producedAssets[0].id, 'asset:hero.thumb.256');
+assert.strictEqual(record.execution.agentId, 'agent:alpha');
+assert.strictEqual(record.execution.modelId, 'gpt-5.4-mini');
+assert.strictEqual(record.execution.durationMs, 200);
 assert.ok(record.proofHash.length > 0);
 
 const retry = recordWorkerResult(compiled, {
@@ -124,6 +144,25 @@ const retry = recordWorkerResult(compiled, {
 }, { now: 1600 });
 assert.strictEqual(retry.status, 'retrying');
 assert.strictEqual(retry.nextRetryAt, 1700);
+
+const failedExecution = createWorkerExecutionRecord({
+  taskId: 'thumbnail.generate',
+  agentId: 'agent:beta',
+  modelId: 'gpt-5.4-mini',
+  terminalStatus: 'failed',
+  startedAt: 1500,
+  endedAt: 1650,
+  tokenUsage: { input: 900, output: 30, total: 930 },
+  touchedFiles: ['packages/frontier-worker/test/smoke.mjs'],
+  producedArtifacts: ['evidence/failed-worker-run.json']
+});
+const failedRecord = createWorkerRecord({
+  taskId: 'thumbnail.generate',
+  execution: failedExecution
+});
+assert.strictEqual(failedRecord.status, 'failed');
+assert.strictEqual(failedRecord.execution.terminalStatus, 'failed');
+assert.strictEqual(failedRecord.execution.durationMs, 150);
 
 let dedupe = createWorkerDedupeIndex([record]);
 const duplicate = planWorkerTask(compiled, { taskId: 'thumbnail.generate' }, {

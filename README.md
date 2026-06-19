@@ -245,9 +245,15 @@ const record = recordWorkerResult(worker, {
 
 - `createWorkerManifest`, `defineWorkerTask`, `compileWorker`, `validateWorkerManifest`, and `queryWorkerManifest` describe the task surface.
 - `planWorkerTask` and `planWorkerTaskAsync` answer whether a task can run now, including capability, policy, retry, timeout, and dedupe context.
-- `recordWorkerResult`, `createWorkerRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
+- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
 - `createWorkerRegistryGraph` and `traceWorkerImpact` answer which background jobs touch a feature, queue, resource, effect, path, package, tag, or source file.
 - `encodeWorkerJsonl`, `decodeWorkerJsonl`, `redactWorkerManifest`, and `createWorkerProof` support replay, trace export, redaction, and audit evidence.
+
+## Execution Records
+
+`createWorkerExecutionRecord` gives agent runtimes a small, portable handoff record: `taskId`, `agentId`, `modelId`, token usage, touched files, produced artifacts, start/end timestamps, duration, and terminal status. `createWorkerRecord` accepts the same data under `record.execution` so queue adapters can emit one stable shape without coupling to this repository.
+
+Realtime dashboards can group these records by agent, model, queue, and terminal status, then surface token usage, run time, touched files, and artifacts without parsing logs. Autonomous merge queues can consume the same record to decide whether a run is complete, what files or artifacts changed, and what should be attached to the next handoff or retry.
 
 ## Runtime Bridges
 
