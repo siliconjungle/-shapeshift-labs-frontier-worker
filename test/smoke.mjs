@@ -6,6 +6,7 @@ import {
   createWorkerDedupeIndex,
   createWorkerManifest,
   createWorkerExecutionRecord,
+  createWorkerOutcomeRecord,
   createWorkerHeartbeatDashboard,
   createWorkerHeartbeatRecord,
   createWorkerProof,
@@ -23,6 +24,7 @@ import {
   recordWorkerResult,
   redactWorkerManifest,
   traceWorkerImpact,
+  updateWorkerOutcomeRecord,
   updateWorkerHeartbeatRecord,
   updateWorkerDedupeIndex,
   validateWorkerManifest
@@ -127,7 +129,46 @@ const record = recordWorkerResult(compiled, {
   output: { uri: 's3://assets/hero/thumb256.jpg' },
   logs: [{ level: 'info', message: 'generated thumbnail', at: 1300 }],
   traceIds: ['trace-1'],
-  execution: completedExecution
+  execution: completedExecution,
+  outcome: createWorkerOutcomeRecord({
+    taskId: 'thumbnail.generate',
+    modelChoice: 'gpt-5.4-mini',
+    status: 'successful',
+    usage: {
+      inputTokens: 1200,
+      cachedInputTokens: 900,
+      uncachedInputTokens: 300,
+      outputTokens: 80,
+      totalTokens: 1280
+    },
+    costEstimate: {
+      currency: 'USD',
+      unitTokens: 1000000,
+      pricingModel: 'gpt-5.4-mini',
+      pricingSource: 'unit-test',
+      pricingSourceCheckedAt: '2026-06-19T00:00:00Z',
+      inputTokens: 1200,
+      cachedInputTokens: 900,
+      uncachedInputTokens: 300,
+      outputTokens: 80,
+      totalTokens: 1280,
+      inputCostUsd: 0.0012,
+      cachedInputCostUsd: 0.0002,
+      uncachedInputCostUsd: 0.001,
+      outputCostUsd: 0.0004,
+      estimatedCostUsd: 0.0016,
+      estimated: true
+    },
+    usefulOutput: 'useful',
+    routingFeedbackHints: [{
+      kind: 'keep-model',
+      direction: 'prefer-faster',
+      reason: 'good cache hit rate',
+      modelChoice: 'gpt-5.4-mini',
+      nextModelChoice: 'gpt-5.4-mini',
+      confidence: 0.9
+    }]
+  })
 }, { now: 1400 });
 assert.strictEqual(record.status, 'ok');
 assert.strictEqual(record.durationMs, 200);
@@ -136,7 +177,78 @@ assert.strictEqual(record.producedAssets[0].id, 'asset:hero.thumb.256');
 assert.strictEqual(record.execution.agentId, 'agent:alpha');
 assert.strictEqual(record.execution.modelId, 'gpt-5.4-mini');
 assert.strictEqual(record.execution.durationMs, 200);
+assert.strictEqual(record.outcome.kind, 'frontier.worker.outcome-record');
+assert.strictEqual(record.outcome.status, 'successful');
+assert.strictEqual(record.outcome.modelChoice, 'gpt-5.4-mini');
+assert.strictEqual(record.outcome.usage.cachedInputTokens, 900);
+assert.strictEqual(record.outcome.usage.uncachedInputTokens, 300);
+assert.strictEqual(record.outcome.costEstimate.estimatedCostUsd, 0.0016);
+assert.strictEqual(record.outcome.usefulOutput, 'useful');
+assert.strictEqual(record.outcome.routingFeedbackHints[0].direction, 'prefer-faster');
 assert.ok(record.proofHash.length > 0);
+
+const rerunOutcome = updateWorkerOutcomeRecord(record.outcome, {
+  status: 'rerun',
+  usefulOutput: 'mixed',
+  routingFeedbackHints: [{
+    kind: 'rerun-with-more-context',
+    direction: 'rerun',
+    reason: 'needs another pass with additional context',
+    nextModelChoice: 'gpt-5.4-mini',
+    confidence: 0.6
+  }]
+});
+assert.strictEqual(rerunOutcome.status, 'rerun');
+assert.strictEqual(rerunOutcome.modelChoice, 'gpt-5.4-mini');
+assert.strictEqual(rerunOutcome.usage.cachedInputTokens, 900);
+assert.strictEqual(rerunOutcome.usefulOutput, 'mixed');
+assert.strictEqual(rerunOutcome.routingFeedbackHints[0].direction, 'rerun');
+
+const rejectedOutcome = createWorkerOutcomeRecord({
+  taskId: 'thumbnail.generate',
+  modelChoice: 'gpt-5.4-mini',
+  status: 'rejected',
+  usage: {
+    inputTokens: 300,
+    cachedInputTokens: 0,
+    uncachedInputTokens: 300,
+    outputTokens: 0,
+    totalTokens: 300
+  },
+  costEstimate: {
+    currency: 'USD',
+    unitTokens: 1000000,
+    pricingModel: 'gpt-5.4-mini',
+    pricingSource: 'unit-test',
+    pricingSourceCheckedAt: '2026-06-19T00:00:00Z',
+    inputTokens: 300,
+    cachedInputTokens: 0,
+    uncachedInputTokens: 300,
+    outputTokens: 0,
+    totalTokens: 300,
+    estimated: false,
+    reason: 'missing-token-usage'
+  },
+  routingFeedbackHints: ['reject-and-route-human'],
+  metadata: { reason: 'policy-blocked' }
+});
+assert.strictEqual(rejectedOutcome.status, 'rejected');
+assert.strictEqual(rejectedOutcome.modelChoice, 'gpt-5.4-mini');
+assert.strictEqual(rejectedOutcome.usefulOutput, 'not-useful');
+assert.strictEqual(rejectedOutcome.costEstimate.estimated, false);
+assert.strictEqual(rejectedOutcome.routingFeedbackHints[0].kind, 'reject-and-route-human');
+
+const timeline = createWorkerTimeline([
+  record,
+  createWorkerRecord({
+    taskId: 'thumbnail.generate',
+    status: 'ok',
+    createdAt: 1500,
+    outcome: rejectedOutcome
+  })
+]);
+assert.ok(timeline.events[0].message.includes('successful'));
+assert.ok(timeline.events[1].message.includes('rejected'));
 
 const retry = recordWorkerResult(compiled, {
   taskId: 'thumbnail.generate',

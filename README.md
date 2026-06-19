@@ -2,7 +2,7 @@
 
 Serializable worker and edge task manifests for Frontier apps.
 
-`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, heartbeat/status records, timelines, registry graph output, and proof hashes. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
+`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, outcome records, heartbeat/status records, timelines, registry graph output, and proof hashes. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
 
 ## Related Packages
 
@@ -245,7 +245,7 @@ const record = recordWorkerResult(worker, {
 
 - `createWorkerManifest`, `defineWorkerTask`, `compileWorker`, `validateWorkerManifest`, and `queryWorkerManifest` describe the task surface.
 - `planWorkerTask` and `planWorkerTaskAsync` answer whether a task can run now, including capability, policy, retry, timeout, and dedupe context.
-- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
+- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
 - `createWorkerHeartbeatRecord` and `createWorkerHeartbeatDashboard` normalize long-running agent heartbeats, last-seen timestamps, current task ids, waiting reasons, model ids, token counters, lease ids, and produced artifact counts for live dashboards.
 - `createWorkerRegistryGraph` and `traceWorkerImpact` answer which background jobs touch a feature, queue, resource, effect, path, package, tag, or source file.
 - `encodeWorkerJsonl`, `decodeWorkerJsonl`, `redactWorkerManifest`, and `createWorkerProof` support replay, trace export, redaction, and audit evidence.
@@ -255,6 +255,12 @@ const record = recordWorkerResult(worker, {
 `createWorkerExecutionRecord` gives agent runtimes a small, portable handoff record: `taskId`, `agentId`, `modelId`, token usage, touched files, produced artifacts, start/end timestamps, duration, and terminal status. `createWorkerRecord` accepts the same data under `record.execution` so queue adapters can emit one stable shape without coupling to this repository.
 
 Realtime dashboards can group these records by agent, model, queue, and terminal status, then surface token usage, run time, touched files, and artifacts without parsing logs. Autonomous merge queues can consume the same record to decide whether a run is complete, what files or artifacts changed, and what should be attached to the next handoff or retry.
+
+## Outcome Records
+
+`createWorkerOutcomeRecord` captures the model-routing result for a worker or retry: `status`, `modelChoice`, token usage, cached and uncached input mix, estimated cost, useful-output classification, and routing-feedback hints. The same structure can be attached to `createWorkerRecord` or emitted on its own when a runtime wants to record model selection evidence without importing `@shapeshift-labs/frontier-swarm-codex`.
+
+Because the record is plain JSON with a proof hash, it can be replayed, redacted, and hashed alongside the rest of the worker session data.
 
 ## Heartbeat Records
 
