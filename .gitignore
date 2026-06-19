@@ -1,6 +1,4 @@
 node_modules/
 npm-debug.log*
 *.tgz
-dist/
-tsconfig.tsbuildinfo
 dist/*.tsbuildinfo

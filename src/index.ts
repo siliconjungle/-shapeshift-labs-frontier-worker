@@ -20,6 +20,12 @@ export const FRONTIER_WORKER_PLAN_KIND = 'frontier.worker.plan';
 export const FRONTIER_WORKER_PLAN_VERSION = 1;
 export const FRONTIER_WORKER_RECORD_KIND = 'frontier.worker.record';
 export const FRONTIER_WORKER_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_EXECUTION_RECORD_KIND = 'frontier.worker.execution-record';
+export const FRONTIER_WORKER_EXECUTION_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_OUTCOME_RECORD_KIND = 'frontier.worker.outcome-record';
+export const FRONTIER_WORKER_OUTCOME_RECORD_VERSION = 1;
+export const FRONTIER_WORKER_HEARTBEAT_KIND = 'frontier.worker.heartbeat';
+export const FRONTIER_WORKER_HEARTBEAT_VERSION = 1;
 export const FRONTIER_WORKER_SESSION_KIND = 'frontier.worker.session';
 export const FRONTIER_WORKER_SESSION_VERSION = 1;
 export const FRONTIER_WORKER_DEDUPE_INDEX_KIND = 'frontier.worker.dedupe-index';
@@ -42,6 +48,9 @@ export type FrontierWorkerTaskStatus =
   | 'partial'
   | 'blocked'
   | string;
+export type FrontierWorkerOutcomeStatus = 'successful' | 'rerun' | 'rejected' | 'partial' | 'unknown' | string;
+export type FrontierWorkerUsefulOutputClassification = 'useful' | 'mixed' | 'not-useful' | 'unknown' | string;
+export type FrontierWorkerRoutingFeedbackHintDirection = 'prefer-cheaper' | 'prefer-faster' | 'rerun' | 'reject' | 'hold' | string;
 export type FrontierWorkerDedupeMode =
   | 'none'
   | 'drop'
@@ -50,6 +59,7 @@ export type FrontierWorkerDedupeMode =
   | 'unsafe-dedupe'
   | string;
 export type FrontierWorkerLogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error' | string;
+export type FrontierWorkerHeartbeatStatus = 'active' | 'waiting' | 'idle' | 'finished' | string;
 
 export interface FrontierWorkerSourceInput {
   file: string;
@@ -135,6 +145,230 @@ export interface FrontierWorkerAsset {
   bytes?: number;
   hash?: string;
   metadata?: JsonObject;
+}
+
+export interface FrontierWorkerTokenUsageInput {
+  input?: number;
+  output?: number;
+  total?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerTokenUsage {
+  input?: number;
+  output?: number;
+  total?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerOutcomeUsageInput {
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerOutcomeUsage {
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerOutcomeCostEstimateInput {
+  currency?: 'USD' | string;
+  unitTokens?: number;
+  pricingModel?: string;
+  pricingSource?: string;
+  pricingSourceCheckedAt?: string;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  inputCostUsd?: number;
+  cachedInputCostUsd?: number;
+  uncachedInputCostUsd?: number;
+  outputCostUsd?: number;
+  estimatedCostUsd?: number;
+  estimated?: boolean;
+  reason?: string;
+  pricing?: JsonValue;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerOutcomeCostEstimate {
+  currency: 'USD' | string;
+  unitTokens: number;
+  pricingModel?: string;
+  pricingSource?: string;
+  pricingSourceCheckedAt?: string;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  inputCostUsd?: number;
+  cachedInputCostUsd?: number;
+  uncachedInputCostUsd?: number;
+  outputCostUsd?: number;
+  estimatedCostUsd?: number;
+  estimated: boolean;
+  reason?: string;
+  pricing?: JsonValue;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerRoutingFeedbackHintInput {
+  kind?: string;
+  direction?: FrontierWorkerRoutingFeedbackHintDirection;
+  reason?: string;
+  modelChoice?: string;
+  nextModelChoice?: string;
+  confidence?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerRoutingFeedbackHint {
+  kind: string;
+  direction?: FrontierWorkerRoutingFeedbackHintDirection;
+  reason?: string;
+  modelChoice?: string;
+  nextModelChoice?: string;
+  confidence?: number;
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerOutcomeRecordInput {
+  id?: string;
+  manifestId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  status?: FrontierWorkerOutcomeStatus;
+  modelChoice?: string;
+  usage?: FrontierWorkerOutcomeUsageInput;
+  costEstimate?: FrontierWorkerOutcomeCostEstimateInput;
+  usefulOutput?: FrontierWorkerUsefulOutputClassification;
+  routingFeedbackHints?: readonly (FrontierWorkerRoutingFeedbackHintInput | string)[];
+  createdAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerOutcomeRecord {
+  kind: typeof FRONTIER_WORKER_OUTCOME_RECORD_KIND;
+  version: typeof FRONTIER_WORKER_OUTCOME_RECORD_VERSION;
+  id: string;
+  manifestId: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  status: FrontierWorkerOutcomeStatus;
+  modelChoice?: string;
+  usage?: FrontierWorkerOutcomeUsage;
+  costEstimate?: FrontierWorkerOutcomeCostEstimate;
+  usefulOutput: FrontierWorkerUsefulOutputClassification;
+  routingFeedbackHints: FrontierWorkerRoutingFeedbackHint[];
+  createdAt: number;
+  endedAt?: number;
+  durationMs?: number;
+  metadata?: JsonObject;
+  proofHash: string;
+}
+
+export interface FrontierWorkerExecutionRecordInput {
+  taskId?: string;
+  agentId?: string;
+  modelId?: string;
+  terminalStatus?: FrontierWorkerTaskStatus;
+  startedAt?: number;
+  endedAt?: number;
+  durationMs?: number;
+  tokenUsage?: FrontierWorkerTokenUsageInput;
+  touchedFiles?: readonly string[];
+  producedArtifacts?: readonly string[];
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerExecutionRecord {
+  kind: typeof FRONTIER_WORKER_EXECUTION_RECORD_KIND;
+  version: typeof FRONTIER_WORKER_EXECUTION_RECORD_VERSION;
+  taskId: string;
+  agentId?: string;
+  modelId?: string;
+  terminalStatus: FrontierWorkerTaskStatus;
+  startedAt: number;
+  endedAt?: number;
+  durationMs?: number;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  touchedFiles: string[];
+  producedArtifacts: string[];
+  metadata?: JsonObject;
+}
+
+export interface FrontierWorkerHeartbeatInput {
+  id?: string;
+  agentId?: string;
+  leaseId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  modelId?: string;
+  status?: FrontierWorkerHeartbeatStatus;
+  lastSeenAt?: number;
+  waitingReason?: string;
+  tokenUsage?: FrontierWorkerTokenUsageInput;
+  producedArtifactCount?: number;
+  metadata?: unknown;
+}
+
+export interface FrontierWorkerHeartbeat {
+  kind: typeof FRONTIER_WORKER_HEARTBEAT_KIND;
+  version: typeof FRONTIER_WORKER_HEARTBEAT_VERSION;
+  id: string;
+  agentId?: string;
+  leaseId?: string;
+  taskId?: string;
+  queue?: string;
+  runtime?: FrontierWorkerRuntime;
+  modelId?: string;
+  status: FrontierWorkerHeartbeatStatus;
+  lastSeenAt: number;
+  waitingReason?: string;
+  tokenUsage?: FrontierWorkerTokenUsage;
+  producedArtifactCount: number;
+  metadata?: JsonObject;
+  proofHash: string;
+}
+
+export interface FrontierWorkerHeartbeatSummary {
+  heartbeatCount: number;
+  activeCount: number;
+  waitingCount: number;
+  idleCount: number;
+  finishedCount: number;
+  latestSeenAt?: number;
+  agentIds: string[];
+  leaseIds: string[];
+  taskIds: string[];
+  queues: string[];
+  modelIds: string[];
+  producedArtifactCount: number;
+  tokenUsage?: FrontierWorkerTokenUsage;
+}
+
+export interface FrontierWorkerHeartbeatDashboard {
+  kind: 'frontier.worker.heartbeat-dashboard';
+  version: 1;
+  heartbeats: FrontierWorkerHeartbeat[];
+  live: FrontierWorkerHeartbeat[];
+  summary: FrontierWorkerHeartbeatSummary;
 }
 
 export interface FrontierWorkerOutputSpecInput {
@@ -451,8 +685,10 @@ export interface FrontierWorkerRecordInput {
   durationMs?: number;
   input?: unknown;
   output?: unknown;
+  outcome?: FrontierWorkerOutcomeRecord | FrontierWorkerOutcomeRecordInput;
   patches?: readonly FrontierWorkerPatchTemplateInput[];
   producedAssets?: readonly FrontierWorkerAssetInput[];
+  execution?: FrontierWorkerExecutionRecord | FrontierWorkerExecutionRecordInput;
   logs?: readonly FrontierWorkerLogInput[];
   traceIds?: readonly string[];
   proofHash?: string;
@@ -482,8 +718,10 @@ export interface FrontierWorkerRecord {
   durationMs?: number;
   input?: JsonValue;
   output?: JsonValue;
+  outcome?: FrontierWorkerOutcomeRecord;
   patches: FrontierWorkerPatchTemplate[];
   producedAssets: FrontierWorkerAsset[];
+  execution?: FrontierWorkerExecutionRecord;
   logs: FrontierWorkerLog[];
   traceIds: string[];
   proofHash: string;
@@ -865,8 +1103,10 @@ export function recordWorkerResult(
     durationMs: input.durationMs,
     input: input.input ?? task.input,
     output: outputValue,
+    outcome: input.outcome,
     patches,
     producedAssets: input.producedAssets ?? task.produces.concat(task.output.producedAssets),
+    execution: input.execution,
     logs: input.logs,
     traceIds: input.traceIds,
     nextRetryAt,
@@ -881,8 +1121,53 @@ export function recordWorkerResult(
 export function createWorkerRecord(input: FrontierWorkerRecordInput = {}): FrontierWorkerRecord {
   const now = Date.now();
   const createdAt = input.createdAt ?? input.queuedAt ?? input.startedAt ?? input.endedAt ?? now;
-  const status = input.status ?? 'ok';
-  const endedAt = input.endedAt ?? (isTerminalStatus(status) ? now : undefined);
+  const outcome = input.outcome !== undefined
+    ? isWorkerOutcomeRecord(input.outcome)
+      ? cloneWorkerOutcomeRecord(input.outcome)
+      : createWorkerOutcomeRecord({
+          ...input.outcome,
+          manifestId: input.outcome.manifestId ?? input.manifestId,
+          taskId: input.outcome.taskId ?? input.taskId,
+          queue: input.outcome.queue ?? input.queue,
+          runtime: input.outcome.runtime ?? input.runtime,
+          createdAt: input.outcome.createdAt ?? input.createdAt ?? createdAt,
+          endedAt: input.outcome.endedAt ?? input.endedAt,
+          durationMs: input.outcome.durationMs ?? input.durationMs
+        })
+    : undefined;
+  const execution = input.execution !== undefined
+    ? isWorkerExecutionRecord(input.execution)
+      ? cloneWorkerExecutionRecord(input.execution)
+      : createWorkerExecutionRecord({
+          ...input.execution,
+          taskId: input.execution.taskId ?? input.taskId,
+          terminalStatus: input.execution.terminalStatus ?? input.status ?? 'ok',
+          startedAt: input.execution.startedAt ?? input.startedAt ?? createdAt,
+          endedAt: input.execution.endedAt ?? input.endedAt,
+          durationMs: input.execution.durationMs ?? input.durationMs
+        })
+    : undefined;
+  const status = input.status ?? execution?.terminalStatus ?? 'ok';
+  const startedAt = input.startedAt ?? execution?.startedAt;
+  const endedAt = input.endedAt ?? execution?.endedAt ?? (isTerminalStatus(status) ? now : undefined);
+  const durationMs = input.durationMs ?? execution?.durationMs ?? (startedAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  const normalizedExecution = execution
+    ? {
+        ...execution,
+        taskId: input.taskId ?? execution.taskId ?? 'worker-task',
+        terminalStatus: execution.terminalStatus ?? status,
+        startedAt: execution.startedAt ?? startedAt ?? createdAt,
+        ...(execution.endedAt !== undefined ? { endedAt: execution.endedAt } : endedAt !== undefined ? { endedAt } : {}),
+        ...(execution.durationMs !== undefined
+          ? { durationMs: execution.durationMs }
+          : execution.startedAt !== undefined && (execution.endedAt ?? endedAt) !== undefined
+            ? { durationMs: Math.max(0, (execution.endedAt ?? endedAt)! - execution.startedAt) }
+            : {}),
+        touchedFiles: uniqueStrings(execution.touchedFiles),
+        producedArtifacts: uniqueStrings(execution.producedArtifacts),
+        ...(execution.tokenUsage ? { tokenUsage: execution.tokenUsage } : {})
+      }
+    : undefined;
   const base: Omit<FrontierWorkerRecord, 'proofHash'> = {
     kind: FRONTIER_WORKER_RECORD_KIND,
     version: FRONTIER_WORKER_RECORD_VERSION,
@@ -896,13 +1181,15 @@ export function createWorkerRecord(input: FrontierWorkerRecordInput = {}): Front
     attempt: Math.max(0, Math.floor(input.attempt ?? 0)),
     createdAt,
     ...(input.queuedAt !== undefined ? { queuedAt: input.queuedAt } : {}),
-    ...(input.startedAt !== undefined ? { startedAt: input.startedAt } : {}),
+    ...(startedAt !== undefined ? { startedAt } : {}),
     ...(endedAt !== undefined ? { endedAt } : {}),
-    ...(input.durationMs !== undefined ? { durationMs: input.durationMs } : input.startedAt !== undefined && endedAt !== undefined ? { durationMs: Math.max(0, endedAt - input.startedAt) } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
     ...optionalJsonValue('input', input.input),
     ...optionalJsonValue('output', input.output),
+    ...(outcome ? { outcome } : {}),
     patches: (input.patches ?? []).map(normalizePatchTemplate),
     producedAssets: (input.producedAssets ?? []).map(normalizeAsset),
+    ...(normalizedExecution ? { execution: normalizedExecution } : {}),
     logs: (input.logs ?? []).map((log) => normalizeLog(log, createdAt)),
     traceIds: uniqueStrings(input.traceIds),
     ...(input.nextRetryAt !== undefined ? { nextRetryAt: input.nextRetryAt } : {}),
@@ -916,6 +1203,148 @@ export function createWorkerRecord(input: FrontierWorkerRecordInput = {}): Front
     ...base,
     proofHash: input.proofHash ?? stableHash(redactWorkerValue(base as unknown as JsonValue | FrontierWorkerRecord))
   };
+}
+
+export function createWorkerExecutionRecord(input: FrontierWorkerExecutionRecordInput | FrontierWorkerExecutionRecord = {} as FrontierWorkerExecutionRecordInput): FrontierWorkerExecutionRecord {
+  if (isWorkerExecutionRecord(input)) return cloneWorkerExecutionRecord(input);
+  const now = Date.now();
+  const status = input.terminalStatus ?? 'ok';
+  const startedAt = input.startedAt ?? input.endedAt ?? now;
+  const endedAt = input.endedAt ?? (isTerminalStatus(status) ? now : undefined);
+  const durationMs = input.durationMs ?? (endedAt !== undefined ? Math.max(0, endedAt - startedAt) : undefined);
+  return {
+    kind: FRONTIER_WORKER_EXECUTION_RECORD_KIND,
+    version: FRONTIER_WORKER_EXECUTION_RECORD_VERSION,
+    taskId: normalizeId(input.taskId ?? 'worker-task', 'worker execution task id'),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    ...(input.modelId ? { modelId: input.modelId } : {}),
+    terminalStatus: status,
+    startedAt,
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
+    touchedFiles: uniqueStrings(input.touchedFiles),
+    producedArtifacts: uniqueStrings(input.producedArtifacts),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+export function createWorkerOutcomeRecord(input: FrontierWorkerOutcomeRecordInput | FrontierWorkerOutcomeRecord = {} as FrontierWorkerOutcomeRecordInput): FrontierWorkerOutcomeRecord {
+  if (isWorkerOutcomeRecord(input)) return cloneWorkerOutcomeRecord(input);
+  const now = Date.now();
+  const createdAt = input.createdAt ?? input.endedAt ?? now;
+  const endedAt = input.endedAt;
+  const durationMs = input.durationMs ?? (createdAt !== undefined && endedAt !== undefined ? Math.max(0, endedAt - createdAt) : undefined);
+  const status = input.status ?? 'successful';
+  const usage = input.usage !== undefined ? normalizeOutcomeUsage(input.usage) : undefined;
+  const costEstimate = input.costEstimate !== undefined ? normalizeOutcomeCostEstimate(input.costEstimate) : undefined;
+  const routingFeedbackHints = (input.routingFeedbackHints ?? []).map(normalizeRoutingFeedbackHint);
+  const usefulOutput = input.usefulOutput ?? (status === 'successful'
+    ? 'useful'
+    : status === 'rerun'
+      ? 'mixed'
+      : status === 'rejected'
+        ? 'not-useful'
+        : 'unknown');
+  const base: Omit<FrontierWorkerOutcomeRecord, 'proofHash'> = {
+    kind: FRONTIER_WORKER_OUTCOME_RECORD_KIND,
+    version: FRONTIER_WORKER_OUTCOME_RECORD_VERSION,
+    id: normalizeId(input.id ?? 'worker-outcome:' + stableHash([input.manifestId, input.taskId, input.queue, status, input.modelChoice, createdAt, endedAt]), 'worker outcome id'),
+    manifestId: normalizeId(input.manifestId ?? 'worker', 'worker manifest id'),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.queue ? { queue: input.queue } : {}),
+    ...(input.runtime ? { runtime: input.runtime } : {}),
+    status,
+    ...(input.modelChoice ? { modelChoice: input.modelChoice } : {}),
+    ...(usage ? { usage } : {}),
+    ...(costEstimate ? { costEstimate } : {}),
+    usefulOutput,
+    routingFeedbackHints,
+    createdAt,
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+  return {
+    ...base,
+    proofHash: stableHash(redactWorkerValue(base as unknown as JsonValue | FrontierWorkerOutcomeRecord))
+  };
+}
+
+export function createWorkerHeartbeatRecord(input: FrontierWorkerHeartbeatInput | FrontierWorkerHeartbeat = {} as FrontierWorkerHeartbeatInput): FrontierWorkerHeartbeat {
+  if (isWorkerHeartbeatRecord(input)) return cloneWorkerHeartbeatRecord(input);
+  const now = Date.now();
+  const lastSeenAt = input.lastSeenAt ?? now;
+  const status = input.status ?? (input.waitingReason ? 'waiting' : 'active');
+  const base: Omit<FrontierWorkerHeartbeat, 'proofHash'> = {
+    kind: FRONTIER_WORKER_HEARTBEAT_KIND,
+    version: FRONTIER_WORKER_HEARTBEAT_VERSION,
+    id: normalizeId(input.id ?? 'worker-heartbeat:' + stableHash([input.agentId, input.leaseId, input.taskId, input.queue, input.modelId, status, lastSeenAt]), 'worker heartbeat id'),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    ...(input.leaseId ? { leaseId: input.leaseId } : {}),
+    ...(input.taskId ? { taskId: input.taskId } : {}),
+    ...(input.queue ? { queue: input.queue } : {}),
+    ...(input.runtime ? { runtime: input.runtime } : {}),
+    ...(input.modelId ? { modelId: input.modelId } : {}),
+    status,
+    lastSeenAt,
+    ...(input.waitingReason ? { waitingReason: input.waitingReason } : {}),
+    ...(input.tokenUsage !== undefined ? { tokenUsage: normalizeTokenUsage(input.tokenUsage) } : {}),
+    producedArtifactCount: Math.max(0, Math.floor(input.producedArtifactCount ?? 0)),
+    ...optionalObject('metadata', input.metadata)
+  };
+  return {
+    ...base,
+    proofHash: stableHash(redactWorkerValue(base as unknown as JsonValue | FrontierWorkerHeartbeat))
+  };
+}
+
+export function updateWorkerOutcomeRecord(
+  recordInput: FrontierWorkerOutcomeRecord,
+  input: FrontierWorkerOutcomeRecordInput = {}
+): FrontierWorkerOutcomeRecord {
+  return createWorkerOutcomeRecord({
+    ...recordInput,
+    ...input,
+    id: input.id ?? recordInput.id,
+    manifestId: input.manifestId ?? recordInput.manifestId,
+    taskId: input.taskId ?? recordInput.taskId,
+    queue: input.queue ?? recordInput.queue,
+    runtime: input.runtime ?? recordInput.runtime,
+    status: input.status ?? recordInput.status,
+    modelChoice: input.modelChoice ?? recordInput.modelChoice,
+    usage: input.usage ?? recordInput.usage,
+    costEstimate: input.costEstimate ?? recordInput.costEstimate,
+    usefulOutput: input.usefulOutput ?? recordInput.usefulOutput,
+    routingFeedbackHints: input.routingFeedbackHints ?? recordInput.routingFeedbackHints,
+    createdAt: input.createdAt ?? recordInput.createdAt,
+    endedAt: input.endedAt ?? recordInput.endedAt,
+    durationMs: input.durationMs ?? recordInput.durationMs,
+    metadata: input.metadata ?? recordInput.metadata
+  });
+}
+
+export function updateWorkerHeartbeatRecord(
+  recordInput: FrontierWorkerHeartbeat,
+  input: FrontierWorkerHeartbeatInput = {}
+): FrontierWorkerHeartbeat {
+  return createWorkerHeartbeatRecord({
+    ...recordInput,
+    ...input,
+    id: input.id ?? recordInput.id,
+    agentId: input.agentId ?? recordInput.agentId,
+    leaseId: input.leaseId ?? recordInput.leaseId,
+    taskId: input.taskId ?? recordInput.taskId,
+    queue: input.queue ?? recordInput.queue,
+    runtime: input.runtime ?? recordInput.runtime,
+    modelId: input.modelId ?? recordInput.modelId,
+    status: input.status ?? recordInput.status,
+    lastSeenAt: input.lastSeenAt ?? recordInput.lastSeenAt,
+    waitingReason: input.waitingReason ?? recordInput.waitingReason,
+    tokenUsage: input.tokenUsage ?? recordInput.tokenUsage,
+    producedArtifactCount: input.producedArtifactCount ?? recordInput.producedArtifactCount,
+    metadata: input.metadata ?? recordInput.metadata
+  });
 }
 
 export function createWorkerDedupeIndex(records: readonly (FrontierWorkerRecord | FrontierWorkerRecordInput)[] = []): FrontierWorkerDedupeIndex {
@@ -992,7 +1421,7 @@ export function createWorkerTimeline(sessionOrRecords: FrontierWorkerSession | r
       ...(record.queue ? { queue: record.queue } : {}),
       status: record.status,
       ...(record.durationMs !== undefined ? { durationMs: record.durationMs } : {}),
-      ...(record.error ? { message: record.error } : {})
+      ...(record.error ? { message: record.error } : record.outcome ? { message: summarizeWorkerOutcome(record.outcome) } : {})
     }))
     .sort((left: FrontierWorkerTimelineEvent, right: FrontierWorkerTimelineEvent) => left.at - right.at);
   return {
@@ -1000,6 +1429,24 @@ export function createWorkerTimeline(sessionOrRecords: FrontierWorkerSession | r
     version: 1,
     ...(isSession ? { manifestId: sessionOrRecords.manifestId } : {}),
     events
+  };
+}
+
+export function createWorkerHeartbeatDashboard(heartbeats: readonly (FrontierWorkerHeartbeat | FrontierWorkerHeartbeatInput)[]): FrontierWorkerHeartbeatDashboard {
+  const records = heartbeats.map((heartbeat) => createWorkerHeartbeatRecord(heartbeat));
+  const liveByKey = new Map<string, FrontierWorkerHeartbeat>();
+  for (const heartbeat of records) {
+    const key = workerHeartbeatKey(heartbeat);
+    const current = liveByKey.get(key);
+    if (!current || heartbeat.lastSeenAt >= current.lastSeenAt) liveByKey.set(key, heartbeat);
+  }
+  const live = Array.from(liveByKey.values()).sort((left, right) => left.lastSeenAt - right.lastSeenAt);
+  return {
+    kind: 'frontier.worker.heartbeat-dashboard',
+    version: 1,
+    heartbeats: records,
+    live,
+    summary: summarizeHeartbeats(live)
   };
 }
 
@@ -1117,7 +1564,7 @@ export function decodeWorkerJsonl(text: string): JsonValue[] {
     .map((line) => JSON.parse(line) as JsonValue);
 }
 
-export function redactWorkerValue<T extends JsonValue | FrontierWorkerManifest | FrontierWorkerSession | FrontierWorkerRecord>(
+export function redactWorkerValue<T extends JsonValue | FrontierWorkerManifest | FrontierWorkerSession | FrontierWorkerRecord | FrontierWorkerOutcomeRecord | FrontierWorkerExecutionRecord | FrontierWorkerHeartbeat>(
   value: T,
   redactions: readonly string[] = ['token', 'secret', 'password', 'authorization', 'cookie', 'credential']
 ): T {
@@ -1281,6 +1728,70 @@ function normalizeAsset(input: FrontierWorkerAssetInput): FrontierWorkerAsset {
   };
 }
 
+function normalizeTokenUsage(input: FrontierWorkerTokenUsageInput): FrontierWorkerTokenUsage {
+  return {
+    ...(input.input !== undefined ? { input: Math.max(0, Math.floor(input.input)) } : {}),
+    ...(input.output !== undefined ? { output: Math.max(0, Math.floor(input.output)) } : {}),
+    ...(input.total !== undefined ? { total: Math.max(0, Math.floor(input.total)) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeOutcomeUsage(input: FrontierWorkerOutcomeUsageInput): FrontierWorkerOutcomeUsage {
+  return {
+    ...(input.inputTokens !== undefined ? { inputTokens: Math.max(0, Math.floor(input.inputTokens)) } : {}),
+    ...(input.cachedInputTokens !== undefined ? { cachedInputTokens: Math.max(0, Math.floor(input.cachedInputTokens)) } : {}),
+    ...(input.uncachedInputTokens !== undefined ? { uncachedInputTokens: Math.max(0, Math.floor(input.uncachedInputTokens)) } : {}),
+    ...(input.outputTokens !== undefined ? { outputTokens: Math.max(0, Math.floor(input.outputTokens)) } : {}),
+    ...(input.totalTokens !== undefined ? { totalTokens: Math.max(0, Math.floor(input.totalTokens)) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function normalizeOutcomeCostEstimate(input: FrontierWorkerOutcomeCostEstimateInput): FrontierWorkerOutcomeCostEstimate {
+  return {
+    currency: input.currency ?? 'USD',
+    unitTokens: Math.max(1, Math.floor(input.unitTokens ?? 1_000_000)),
+    ...(input.pricingModel ? { pricingModel: input.pricingModel } : {}),
+    ...(input.pricingSource ? { pricingSource: input.pricingSource } : {}),
+    ...(input.pricingSourceCheckedAt ? { pricingSourceCheckedAt: input.pricingSourceCheckedAt } : {}),
+    ...(input.inputTokens !== undefined ? { inputTokens: Math.max(0, Math.floor(input.inputTokens)) } : {}),
+    ...(input.cachedInputTokens !== undefined ? { cachedInputTokens: Math.max(0, Math.floor(input.cachedInputTokens)) } : {}),
+    ...(input.uncachedInputTokens !== undefined ? { uncachedInputTokens: Math.max(0, Math.floor(input.uncachedInputTokens)) } : {}),
+    ...(input.outputTokens !== undefined ? { outputTokens: Math.max(0, Math.floor(input.outputTokens)) } : {}),
+    ...(input.totalTokens !== undefined ? { totalTokens: Math.max(0, Math.floor(input.totalTokens)) } : {}),
+    ...(input.inputCostUsd !== undefined ? { inputCostUsd: roundUsd(input.inputCostUsd) } : {}),
+    ...(input.cachedInputCostUsd !== undefined ? { cachedInputCostUsd: roundUsd(input.cachedInputCostUsd) } : {}),
+    ...(input.uncachedInputCostUsd !== undefined ? { uncachedInputCostUsd: roundUsd(input.uncachedInputCostUsd) } : {}),
+    ...(input.outputCostUsd !== undefined ? { outputCostUsd: roundUsd(input.outputCostUsd) } : {}),
+    ...(input.estimatedCostUsd !== undefined ? { estimatedCostUsd: roundUsd(input.estimatedCostUsd) } : {}),
+    estimated: input.estimated ?? false,
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...optionalJsonValue('pricing', input.pricing),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
+function roundUsd(value: number): number {
+  const rounded = Math.round((value + Number.EPSILON) * 1_000_000_000_000) / 1_000_000_000_000;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function normalizeRoutingFeedbackHint(input: FrontierWorkerRoutingFeedbackHintInput | string): FrontierWorkerRoutingFeedbackHint {
+  if (typeof input === 'string') {
+    return { kind: input };
+  }
+  return {
+    kind: input.kind ?? 'routing-feedback',
+    ...(input.direction ? { direction: input.direction } : {}),
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.modelChoice ? { modelChoice: input.modelChoice } : {}),
+    ...(input.nextModelChoice ? { nextModelChoice: input.nextModelChoice } : {}),
+    ...(input.confidence !== undefined ? { confidence: Math.max(0, Math.min(1, input.confidence)) } : {}),
+    ...optionalObject('metadata', input.metadata)
+  };
+}
+
 function normalizeLog(input: FrontierWorkerLogInput, fallbackAt: number): FrontierWorkerLog {
   return {
     level: input.level ?? 'info',
@@ -1289,6 +1800,24 @@ function normalizeLog(input: FrontierWorkerLogInput, fallbackAt: number): Fronti
     ...optionalObject('fields', input.fields),
     ...optionalObject('metadata', input.metadata)
   };
+}
+
+function summarizeWorkerOutcome(outcome: FrontierWorkerOutcomeRecord): string {
+  const parts = [outcome.status];
+  if (outcome.modelChoice) parts.push('model=' + outcome.modelChoice);
+  if (outcome.usefulOutput !== 'unknown') parts.push('useful=' + outcome.usefulOutput);
+  if (outcome.usage) {
+    const usage = outcome.usage;
+    const usageParts = [
+      usage.inputTokens !== undefined ? 'input=' + usage.inputTokens : undefined,
+      usage.cachedInputTokens !== undefined ? 'cached=' + usage.cachedInputTokens : undefined,
+      usage.uncachedInputTokens !== undefined ? 'uncached=' + usage.uncachedInputTokens : undefined,
+      usage.outputTokens !== undefined ? 'output=' + usage.outputTokens : undefined,
+      usage.totalTokens !== undefined ? 'total=' + usage.totalTokens : undefined
+    ].filter((value): value is string => !!value);
+    if (usageParts.length) parts.push('usage=' + usageParts.join(','));
+  }
+  return parts.join(' ');
 }
 
 function summarizeWorker(
@@ -1338,6 +1867,56 @@ function summarizeSession(records: readonly FrontierWorkerRecord[]): FrontierWor
     producedAssetIds: uniqueStrings(records.flatMap((record) => record.producedAssets.map((asset) => asset.id))),
     traceIds: uniqueStrings(records.flatMap((record) => record.traceIds))
   };
+}
+
+function summarizeHeartbeats(heartbeats: readonly FrontierWorkerHeartbeat[]): FrontierWorkerHeartbeatSummary {
+  let activeCount = 0;
+  let waitingCount = 0;
+  let idleCount = 0;
+  let finishedCount = 0;
+  let latestSeenAt: number | undefined;
+  let producedArtifactCount = 0;
+  const tokenUsage: FrontierWorkerTokenUsage = {};
+  let tokenUsageSeen = false;
+  for (const heartbeat of heartbeats) {
+    if (heartbeat.status === 'active') activeCount++;
+    else if (heartbeat.status === 'waiting') waitingCount++;
+    else if (heartbeat.status === 'idle') idleCount++;
+    else if (heartbeat.status === 'finished') finishedCount++;
+    latestSeenAt = latestSeenAt === undefined ? heartbeat.lastSeenAt : Math.max(latestSeenAt, heartbeat.lastSeenAt);
+    producedArtifactCount += heartbeat.producedArtifactCount;
+    if (heartbeat.tokenUsage?.input !== undefined) {
+      tokenUsage.input = (tokenUsage.input ?? 0) + heartbeat.tokenUsage.input;
+      tokenUsageSeen = true;
+    }
+    if (heartbeat.tokenUsage?.output !== undefined) {
+      tokenUsage.output = (tokenUsage.output ?? 0) + heartbeat.tokenUsage.output;
+      tokenUsageSeen = true;
+    }
+    if (heartbeat.tokenUsage?.total !== undefined) {
+      tokenUsage.total = (tokenUsage.total ?? 0) + heartbeat.tokenUsage.total;
+      tokenUsageSeen = true;
+    }
+  }
+  return {
+    heartbeatCount: heartbeats.length,
+    activeCount,
+    waitingCount,
+    idleCount,
+    finishedCount,
+    ...(latestSeenAt !== undefined ? { latestSeenAt } : {}),
+    agentIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.agentId).filter((value): value is string => !!value)),
+    leaseIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.leaseId).filter((value): value is string => !!value)),
+    taskIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.taskId).filter((value): value is string => !!value)),
+    queues: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.queue).filter((value): value is string => !!value)),
+    modelIds: uniqueStrings(heartbeats.map((heartbeat) => heartbeat.modelId).filter((value): value is string => !!value)),
+    producedArtifactCount,
+    ...(tokenUsageSeen ? { tokenUsage } : {})
+  };
+}
+
+function workerHeartbeatKey(heartbeat: FrontierWorkerHeartbeat): string {
+  return heartbeat.leaseId ?? heartbeat.agentId ?? heartbeat.taskId ?? heartbeat.id;
 }
 
 function firstTaskIdForQueue(compiled: FrontierWorkerCompiled, queue: string | undefined): string | undefined {
@@ -1519,8 +2098,20 @@ function isWorkerTask(value: unknown): value is FrontierWorkerTask {
   return isRecord(value) && value.kind === FRONTIER_WORKER_TASK_KIND;
 }
 
+function isWorkerOutcomeRecord(value: unknown): value is FrontierWorkerOutcomeRecord {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_OUTCOME_RECORD_KIND;
+}
+
 function isWorkerRecord(value: unknown): value is FrontierWorkerRecord {
   return isRecord(value) && value.kind === FRONTIER_WORKER_RECORD_KIND;
+}
+
+function isWorkerExecutionRecord(value: unknown): value is FrontierWorkerExecutionRecord {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_EXECUTION_RECORD_KIND;
+}
+
+function isWorkerHeartbeatRecord(value: unknown): value is FrontierWorkerHeartbeat {
+  return isRecord(value) && value.kind === FRONTIER_WORKER_HEARTBEAT_KIND;
 }
 
 function isWorkerSession(value: unknown): value is FrontierWorkerSession {
@@ -1537,6 +2128,18 @@ function cloneWorkerManifest(manifest: FrontierWorkerManifest): FrontierWorkerMa
 
 function cloneWorkerRecord(record: FrontierWorkerRecord): FrontierWorkerRecord {
   return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerRecord;
+}
+
+function cloneWorkerOutcomeRecord(record: FrontierWorkerOutcomeRecord): FrontierWorkerOutcomeRecord {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerOutcomeRecord;
+}
+
+function cloneWorkerExecutionRecord(record: FrontierWorkerExecutionRecord): FrontierWorkerExecutionRecord {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerExecutionRecord;
+}
+
+function cloneWorkerHeartbeatRecord(record: FrontierWorkerHeartbeat): FrontierWorkerHeartbeat {
+  return cloneJson(toJsonValue(record)) as unknown as FrontierWorkerHeartbeat;
 }
 
 function cloneWorkerDedupeIndex(index: FrontierWorkerDedupeIndex): FrontierWorkerDedupeIndex {
