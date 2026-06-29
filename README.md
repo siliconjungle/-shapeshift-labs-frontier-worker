@@ -2,7 +2,7 @@
 
 Serializable worker and edge task manifests for Frontier apps.
 
-`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, coordinator execution records, outcome records, heartbeat/status records, timelines, registry graph output, and proof hashes. Heartbeats also carry heartbeat metadata, normalized progress metadata, token-usage metadata, and current-ticket metadata for live dashboards, and the heartbeat dashboard summary now emits those metadata streams directly as `heartbeatMetadatas`, `progressMetadatas`, `tokenUsageMetadatas`, and `currentTicketMetadatas`. Session summaries keep the exported `FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS` state separate from terminal error totals so question loops stay visible. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
+`frontier-worker` turns background work into data: queue/task descriptors, idempotency keys, retry and timeout policy, declared reads/writes/effects, expected patch outputs, produced assets, logs, trace ids, dedupe indexes, execution records, timelines, registry graph output, and proof hashes. It is not a queue server and it does not import scheduler, event-log, workflow, trace, effects, storage, or provider SDKs. Those systems attach through structural adapters.
 
 ## Related Packages
 
@@ -21,7 +21,10 @@ The published Frontier package family is generated from one shared package catal
 - [`@shapeshift-labs/frontier-schema`](https://www.npmjs.com/package/@shapeshift-labs/frontier-schema): JSON Schema validation, Frontier profile generation, CloudEvent envelopes, and query/table schema helpers.
 - [`@shapeshift-labs/frontier-migrations`](https://www.npmjs.com/package/@shapeshift-labs/frontier-migrations): Boundary-first data migrations, import normalization, plugin/API version mapping, versioned envelopes, graph diagnostics, patch path rewrites, dry-run reports, and current-shape rehydration.
 - [`@shapeshift-labs/frontier-event-log`](https://www.npmjs.com/package/@shapeshift-labs/frontier-event-log): Bounded event logs, replay cursors, consumer acknowledgements, keyed compaction, checkpoints, and Frontier patch event records.
+- [`@shapeshift-labs/frontier-run`](https://www.npmjs.com/package/@shapeshift-labs/frontier-run): Append-only distributed run graphs, causal event DAGs, evidence nodes, lanes, leases, refs, segments, dashboard projections, and admission decision records for Frontier agent work.
+- [`@shapeshift-labs/frontier-lease`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lease): Runtime-neutral semantic, file, package, and repository lease claims with fencing tokens, expiry, conflict checks, apply validation, and replayable evidence for Frontier collaboration.
 - [`@shapeshift-labs/frontier-inspect`](https://www.npmjs.com/package/@shapeshift-labs/frontier-inspect): Cross-package inspection/evidence bundles, registry graph snapshots, feature/resource impact reports, timeline/event normalization, redaction, JSONL import/export, and AI-readable app feature maps.
+- [`@shapeshift-labs/frontier-runtime-proof`](https://www.npmjs.com/package/@shapeshift-labs/frontier-runtime-proof): Runtime-neutral proof capsules, source-bound runtime telemetry, and admission evidence helpers for Frontier merge and review workflows.
 - [`@shapeshift-labs/frontier-scheduler`](https://www.npmjs.com/package/@shapeshift-labs/frontier-scheduler): Deterministic work scheduling, lanes, cancellation, backpressure, frame policies, replay snapshots, and work graphs.
 - [`@shapeshift-labs/frontier-logging`](https://www.npmjs.com/package/@shapeshift-labs/frontier-logging): Opt-in structured logging, browser telemetry, scheduled sinks, file sinks, exporters, benchmark traces, and Frontier patch/update summaries.
 - [`@shapeshift-labs/frontier-mutation`](https://www.npmjs.com/package/@shapeshift-labs/frontier-mutation): Explicit mutation and selector plans compiled to Frontier patches or CRDT operations.
@@ -35,16 +38,20 @@ The published Frontier package family is generated from one shared package catal
 - [`@shapeshift-labs/frontier-workflow`](https://www.npmjs.com/package/@shapeshift-labs/frontier-workflow): Serializable durable workflow/process manifests for Frontier apps, including steps, waits, approvals, timers, retries, expected patches, compensation, records, timelines, and registry graph output.
 - [`@shapeshift-labs/frontier-queue`](https://www.npmjs.com/package/@shapeshift-labs/frontier-queue): Serializable durable queue state, leases, retries, dedupe keys, patch-carrying jobs, dead-letter records, replay evidence, and queue inspection for Frontier apps.
 - [`@shapeshift-labs/frontier-swarm`](https://www.npmjs.com/package/@shapeshift-labs/frontier-swarm): Hierarchical swarm plans, lanes, compute profiles, ownership policy, semantic ownership regions, task queues, event streams, run records, merge bundles, merge indexes, queue overlays, merge admission, coordinator dashboards, changed-path checks, and proof artifacts for Frontier agent work.
-- [`@shapeshift-labs/frontier-swarm-codex`](https://www.npmjs.com/package/@shapeshift-labs/frontier-swarm-codex): Node Codex CLI adapter for Frontier swarm plans, including prompt rendering, worktree and snapshot workspaces, Codex argument compatibility, browser resource allocation, JSONL capture, verification commands, pid-backed stop, collect/apply workflows, merge indexes, queue overlays, merge bundles, normalized job evidence, coordinator query artifacts, and result artifacts.
+- [`@shapeshift-labs/frontier-swarm-git`](https://www.npmjs.com/package/@shapeshift-labs/frontier-swarm-git): Node Git, workspace, patch, changed-path, write-fence, package-link repair, patch check, HEAD read, blob hash, and apply-ledger adapter for Frontier swarm runners.
+- [`@shapeshift-labs/frontier-swarm-codex`](https://www.npmjs.com/package/@shapeshift-labs/frontier-swarm-codex): Node Codex CLI adapter for Frontier swarm plans, including prompt rendering, worktree and snapshot workspaces, Codex argument compatibility, browser resource allocation, JSONL capture, verification commands, pid-backed stop, collect/apply workflows, merge indexes, queue overlays, merge bundles, normalized job evidence, coordinator query artifacts, result artifacts, and run-log sync adapters.
+- [`@shapeshift-labs/frontier-loom-ui`](https://www.npmjs.com/package/@shapeshift-labs/frontier-loom-ui): Read-only Loom and Frontier operator dashboard for workspace-lifetime progress, active agents, queue state, evidence/admission status, run events, run-log sync projections, semantic leases, gate executions, git apply/workspace evidence, and coordinator steering intent files.
 - [`@shapeshift-labs/frontier-lang-kernel`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-kernel): Runtime-neutral semantic source graph, type/lattice/extern declarations, patch bundles, replay, hashing, evidence records, and merge-admission kernel for Frontier Lang.
 - [`@shapeshift-labs/frontier-lang-parser`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-parser): Dependency-light Frontier Lang parser for modules, entities, state, actions, effects, types, externs, targets, and lattice declarations.
 - [`@shapeshift-labs/frontier-lang-checker`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-checker): Checker and diagnostics for Frontier Lang semantic documents, including type symbols, effects, regions, lattice laws, CRDT metadata, and patch evidence.
 - [`@shapeshift-labs/frontier-lang-typescript`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-typescript): TypeScript projection adapter for Frontier Lang semantic documents, including type/entity/state/action/extern declarations and CRDT lattice descriptors.
 - [`@shapeshift-labs/frontier-lang-javascript`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-javascript): JavaScript projection adapter for Frontier Lang semantic documents, including ESM action stubs and schema/lattice descriptors.
+- [`@shapeshift-labs/frontier-lang-html`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-html): HTML semantic merge evidence and projection adapter for Frontier Lang semantic documents, including element tree identity, attributes, text/comment spans, source maps, and fail-closed browser/runtime proof gaps.
+- [`@shapeshift-labs/frontier-lang-css`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-css): CSS semantic merge evidence and projection adapter for Frontier Lang semantic documents, including selector specificity, declaration/cascade keys, custom properties, `@property` and `@page` descriptor evidence, CSS Modules/ICSS export and composition evidence, source maps, and fail-closed browser cascade/render proof gaps.
 - [`@shapeshift-labs/frontier-lang-rust`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-rust): Rust projection adapter for Frontier Lang semantic documents, including structs, aliases, and action stubs.
 - [`@shapeshift-labs/frontier-lang-python`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-python): Python projection adapter for Frontier Lang semantic documents, including dataclasses, typed patch records, and action stubs.
 - [`@shapeshift-labs/frontier-lang-c`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-c): C header projection adapter for Frontier Lang semantic documents, including structs and action prototypes.
-- [`@shapeshift-labs/frontier-lang-compiler`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-compiler): Compiler facade for Frontier Lang source documents, including parse, check, hash, diagnostics, universal AST envelopes, proof/paradigm semantic summaries, projection to TypeScript, JavaScript, Rust, Python, and C, and native source-import adapters for semantic merge evidence.
+- [`@shapeshift-labs/frontier-lang-compiler`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-compiler): Compiler facade for Frontier Lang source documents, including parse, check, hash, diagnostics, universal AST envelopes, proof/paradigm semantic summaries, projection to TypeScript, JavaScript, HTML, CSS, Rust, Python, and C, and native source-import adapters for semantic merge evidence.
 - [`@shapeshift-labs/frontier-lang-swift`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-swift): Swift source-language importer package for Frontier Lang semantic documents, including package-level metadata, SwiftSyntax adapter helpers, native import results, and semantic sidecar generation for SwiftSyntax/SwiftParser-shaped syntax trees.
 - [`@shapeshift-labs/frontier-lang-kotlin`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-kotlin): Kotlin PSI source-language importer package for Frontier Lang semantic documents, including package-level metadata, Kotlin PSI adapter helpers, native import results, and semantic sidecar generation for Kotlin PSI/KtFile-shaped syntax trees.
 - [`@shapeshift-labs/frontier-lang-java`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-java): Java source-language importer package for Frontier Lang semantic documents, including package-level metadata, Java AST adapter helpers, native import results, and semantic sidecar generation for javac/JDT/JavaParser-shaped ASTs.
@@ -52,7 +59,7 @@ The published Frontier package family is generated from one shared package catal
 - [`@shapeshift-labs/frontier-lang-csharp`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-csharp): C# Roslyn source-language importer package for Frontier Lang semantic documents, including package-level metadata, Roslyn adapter helpers, native import results, and semantic sidecar generation for SyntaxTree/SyntaxNode-shaped ASTs.
 - [`@shapeshift-labs/frontier-lang-clang`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-clang): Clang AST source-language importer package for Frontier Lang semantic documents, including package-level metadata, Clang AST JSON adapter helpers, native import results, and semantic sidecar generation for C/C++ translation units.
 - [`@shapeshift-labs/frontier-lang-cli`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang-cli): Command line interface for parsing, checking, hashing, emitting, native source import/projection, semantic slicing, and corpus roundtrip evidence for Frontier Lang projects.
-- [`@shapeshift-labs/frontier-lang`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang): Umbrella package for Frontier Lang kernel, parser, checker, compiler facade, universal AST helpers, projection adapters, and source-language importer adapters.
+- [`@shapeshift-labs/frontier-lang`](https://www.npmjs.com/package/@shapeshift-labs/frontier-lang): Umbrella package for Frontier Lang kernel, parser, checker, compiler facade, universal AST helpers, projection adapters, HTML/CSS semantic merge evidence adapters, and source-language importer adapters.
 - [`@shapeshift-labs/frontier-kv`](https://www.npmjs.com/package/@shapeshift-labs/frontier-kv): Serializable in-memory key/value state for Frontier apps, including TTL, versioned compare-and-set, batched patch mutations, scans, watchers, snapshots, JSONL event evidence, and replay verification.
 - [`@shapeshift-labs/frontier-kv-locks`](https://www.npmjs.com/package/@shapeshift-labs/frontier-kv-locks): Lease-style lock records on top of Frontier KV, including acquire, renew, release, fencing tokens, expiration, owner evidence, and replayable lock events.
 - [`@shapeshift-labs/frontier-kv-rate-limit`](https://www.npmjs.com/package/@shapeshift-labs/frontier-kv-rate-limit): Patch-native rate limit buckets for Frontier KV, including fixed windows, sliding windows, token buckets, deterministic refill, consume evidence, and reset records.
@@ -97,7 +104,7 @@ The published Frontier package family is generated from one shared package catal
 - [`@shapeshift-labs/frontier-realtime-server`](https://www.npmjs.com/package/@shapeshift-labs/frontier-realtime-server): Authoritative realtime room, tick, command validation, rate-limit, session, and snapshot-history runtime.
 - [`@shapeshift-labs/frontier-realtime-websocket`](https://www.npmjs.com/package/@shapeshift-labs/frontier-realtime-websocket): WebSocket client, wire, and Node room-server transport for Frontier realtime.
 - [`@shapeshift-labs/frontier-game`](https://www.npmjs.com/package/@shapeshift-labs/frontier-game): Game-facing entity, component, player, room, ownership, spatial interest, rollback, physics, and replication helpers above realtime.
-- [`@shapeshift-labs/loom`](https://www.npmjs.com/package/@shapeshift-labs/loom): Repo-level semantic collaboration CLI for .loom workspaces, including init, scan, status, graph snapshots, projection plans, Frontier Lang delegation, Frontier Swarm delegation, and Frontier Framework delegation.
+- [`@shapeshift-labs/loom`](https://www.npmjs.com/package/@shapeshift-labs/loom): Repo-level semantic collaboration CLI for .loom workspaces, including init, scan, status, graph snapshots, projection plans, Frontier Lang delegation, Frontier Swarm delegation, run-log sync command delegation, and Frontier Framework delegation.
 
 Package source repositories:
 
@@ -114,7 +121,10 @@ Package source repositories:
 - [`siliconjungle/-shapeshift-labs-frontier-schema`](https://github.com/siliconjungle/-shapeshift-labs-frontier-schema)
 - [`siliconjungle/-shapeshift-labs-frontier-migrations`](https://github.com/siliconjungle/-shapeshift-labs-frontier-migrations)
 - [`siliconjungle/-shapeshift-labs-frontier-event-log`](https://github.com/siliconjungle/-shapeshift-labs-frontier-event-log)
+- [`siliconjungle/-shapeshift-labs-frontier-run`](https://github.com/siliconjungle/-shapeshift-labs-frontier-run)
+- [`siliconjungle/-shapeshift-labs-frontier-lease`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lease)
 - [`siliconjungle/-shapeshift-labs-frontier-inspect`](https://github.com/siliconjungle/-shapeshift-labs-frontier-inspect)
+- [`siliconjungle/-shapeshift-labs-frontier-runtime-proof`](https://github.com/siliconjungle/-shapeshift-labs-frontier-runtime-proof)
 - [`siliconjungle/-shapeshift-labs-frontier-scheduler`](https://github.com/siliconjungle/-shapeshift-labs-frontier-scheduler)
 - [`siliconjungle/-shapeshift-labs-frontier-logging`](https://github.com/siliconjungle/-shapeshift-labs-frontier-logging)
 - [`siliconjungle/-shapeshift-labs-frontier-mutation`](https://github.com/siliconjungle/-shapeshift-labs-frontier-mutation)
@@ -129,12 +139,16 @@ Package source repositories:
 - [`siliconjungle/-shapeshift-labs-frontier-worker`](https://github.com/siliconjungle/-shapeshift-labs-frontier-worker)
 - [`siliconjungle/-shapeshift-labs-frontier-queue`](https://github.com/siliconjungle/-shapeshift-labs-frontier-queue)
 - [`siliconjungle/-shapeshift-labs-frontier-swarm`](https://github.com/siliconjungle/-shapeshift-labs-frontier-swarm)
+- [`siliconjungle/-shapeshift-labs-frontier-swarm-git`](https://github.com/siliconjungle/-shapeshift-labs-frontier-swarm-git)
 - [`siliconjungle/-shapeshift-labs-frontier-swarm-codex`](https://github.com/siliconjungle/-shapeshift-labs-frontier-swarm-codex)
+- [`siliconjungle/frontier-loom-ui`](https://github.com/siliconjungle/frontier-loom-ui)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-kernel`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-kernel)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-parser`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-parser)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-checker`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-checker)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-typescript`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-typescript)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-javascript`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-javascript)
+- [`siliconjungle/-shapeshift-labs-frontier-lang-html`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-html)
+- [`siliconjungle/-shapeshift-labs-frontier-lang-css`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-css)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-rust`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-rust)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-python`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-python)
 - [`siliconjungle/-shapeshift-labs-frontier-lang-c`](https://github.com/siliconjungle/-shapeshift-labs-frontier-lang-c)
@@ -247,55 +261,9 @@ const record = recordWorkerResult(worker, {
 
 - `createWorkerManifest`, `defineWorkerTask`, `compileWorker`, `validateWorkerManifest`, and `queryWorkerManifest` describe the task surface.
 - `planWorkerTask` and `planWorkerTaskAsync` answer whether a task can run now, including capability, policy, retry, timeout, and dedupe context.
-- `recordWorkerResult`, `createWorkerRecord`, `createWorkerExecutionRecord`, `createWorkerMergeLeaseRecord`, `createWorkerCoordinatorRecord`, `createWorkerOutcomeRecord`, `createWorkerSession`, `createWorkerTimeline`, `createWorkerMergeLeaseDashboard`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce, including session summaries that keep `waiting-on-human` separate from terminal error totals.
-- `createWorkerResultRecord`, `createWorkerResultEnvelope`, `createWorkerTerminalResultEnvelope`, `createWorkerMergeBundleState`, and `validateWorkerResultRecord` normalize complete agent result records with worker identity, model, token usage, changed files, artifacts, expected and observed bundle state, changed file count, generated-patch and no-change flags, evidence paths, missing-patch reason, verification state, terminal classification, and actionable diagnostics.
-- `createWorkerHeartbeatRecord` and `createWorkerHeartbeatDashboard` normalize long-running agent heartbeats, last-seen timestamps, current task ids, waiting reasons, progress ratios, current tickets, model ids, token counters, lease ids, and produced artifact counts for live dashboards.
+- `recordWorkerResult`, `createWorkerRecord`, `createWorkerSession`, `createWorkerTimeline`, and `createWorkerDedupeIndex` normalize what workers and edge functions produce.
 - `createWorkerRegistryGraph` and `traceWorkerImpact` answer which background jobs touch a feature, queue, resource, effect, path, package, tag, or source file.
 - `encodeWorkerJsonl`, `decodeWorkerJsonl`, `redactWorkerManifest`, and `createWorkerProof` support replay, trace export, redaction, and audit evidence.
-
-## Execution Records
-
-`createWorkerExecutionRecord` gives agent runtimes a small, portable handoff record: `taskId`, `agentId`, `modelId`, token usage, touched files, produced artifacts, start/end timestamps, duration, and terminal status. `createWorkerRecord` accepts the same data under `record.execution` so queue adapters can emit one stable shape without coupling to this repository.
-
-`waiting-on-human` is a live worker state, not a failed or blocked terminal outcome. `createWorkerExecutionRecord`, `createWorkerRecord`, and `recordWorkerResult` preserve that state without assigning `endedAt` or `execution`, and `createWorkerSession` keeps it visible without folding it into terminal error totals. The exported `FRONTIER_WORKER_WAITING_ON_HUMAN_STATUS`, `isWorkerWaitingOnHumanStatus`, and `isWorkerSessionWaitingOnHumanStatus` helpers let callers classify the state directly without treating it as an error bucket.
-
-Realtime dashboards can group these records by agent, model, queue, and terminal status, then surface token usage, run time, touched files, and artifacts without parsing logs. Autonomous merge queues can consume the same record to decide whether a run is complete, what files or artifacts changed, and what should be attached to the next handoff or retry.
-
-## Result Records
-
-`createWorkerResultRecord` collapses worker identity, model choice, token usage, changed files, artifacts, evidence paths, expected and observed bundle state, changed file count, generated-patch status, missing-patch reason, no-change state, planned/selected/required/passed/failed gate counts, gate status, verification state, gate-backed terminal classification, and terminal classification into a single portable result record. The helper also derives `complete`, `evidence-only`, `missing-bundle`, `missing-verification`, and `incomplete` terminal classifications so dashboards do not need to infer lifecycle state from raw logs or filenames. Gate-backed consumers can read the explicit gate counts, `gateStatus`, and `gateBackedTerminalClassification` instead of parsing command strings.
-
-`createWorkerResultEnvelope` and `createWorkerTerminalResultEnvelope` project the compact terminal view of a worker result: changed files, evidence paths, gate counts, gate status, gate-backed terminal classification, and terminal classification. Use the envelope when you need the terminal summary without carrying the full record payload.
-
-`validateWorkerResultRecord` returns structured `missing-field` diagnostics when a result is partial. The diagnostics name the missing field and include short recovery hints for bundle, evidence, verification, and gate-summary gaps. `actionableDiagnostics` on the record surfaces those hints alongside bundle-state mismatch warnings, missing-gate and failed-gate diagnostics, and missing-patch guidance.
-
-## Merge Lease Records
-
-`createWorkerMergeLeaseRecord` normalizes autonomous merge lease state for one agent: assigned scope, selected assignment, agent and lease ids, model id, token usage, touched files, produced artifacts, verification result, status, decision, promotion target, and proof hash. `status` can represent `active`, `completed`, `applied`, `rerun`, `conflict`, or `waiting-on-human`; `decision` can still carry `true-human-question` so human questions stay distinct from blocked or failed outcomes. Waiting-on-human records stay open like active records instead of being stamped with a terminal end time.
-
-`createWorkerMergeLeaseDashboard` groups multiple records by agent so dashboards can read active-agent rows instead of raw lane records. Each row collapses the latest state for the agent while preserving the underlying record count, scope, selected assignment, model, tokens, touched files, artifacts, verification result, decision, and promotion target. The dashboard summary tracks `waitingOnHumanCount` separately from active, rerun, conflict, and human-question decision counts.
-
-## Coordinator Records
-
-`createWorkerCoordinatorRecord` models autonomous merge coordinators as plain records instead of a single global queue bottleneck. Records carry `role`, `queueScope`, `selectedAssignment`, `leaseKeys`, `verificationGates`, `status`, `terminalDecision`, `followUpQueueItems`, token usage, and runtime duration.
-
-Use `role` values like `worker`, `local-coordinator`, `package-coordinator`, `area-coordinator`, and `root-coordinator` to distinguish worker runs from local and broader coordinator lanes. `queueScope.kind`, `queueScope.scopeId`, and `queueScope.queueIds` let multiple coordinator agents work different scopes without assuming one repo-specific layout, while `selectedAssignment` keeps the chosen queue item or task explicit and `leaseKeys` keeps the active lease set explicit for handoffs, retries, and supersession.
-
-`status` covers live states such as `active`, `waiting`, and `applying`, while `terminalDecision` records terminal outcomes such as `committed`, `superseded`, and `conflict-blocked` alongside any follow-up queue items that should be scheduled next.
-
-## Outcome Records
-
-`createWorkerOutcomeRecord` captures the model-routing result for a worker or retry: `status`, `modelChoice`, token usage, cached and uncached input mix, estimated cost, useful-output classification, and routing-feedback hints. The same structure can be attached to `createWorkerRecord` or emitted on its own when a runtime wants to record model selection evidence without importing `@shapeshift-labs/frontier-swarm-codex`.
-
-Because the record is plain JSON with a proof hash, it can be replayed, redacted, and hashed alongside the rest of the worker session data.
-
-## Heartbeat Records
-
-`createWorkerHeartbeatRecord` models the live agent pulse separately from the execution handoff. Heartbeats carry `lastSeenAt`, `taskId`, `waitingReason`, `progress`, `currentTicket`, `modelId`, `leaseId`, token usage, and a produced artifact count so dashboards can track active, waiting, idle, and finished agents without mutating the execution record itself.
-
-`updateWorkerHeartbeatRecord` preserves existing nested progress, token, and current-ticket metadata when a refresh only supplies a partial nested update, which keeps live dashboard metadata streams stable across incremental heartbeat pulses.
-
-`createWorkerHeartbeatDashboard` consumes a heartbeat stream and derives the latest live state per agent or lease. That makes it suitable for swarm control panels and status pages that need to show stale leases, waiting reasons, token burn, progress metadata, current tickets, current-ticket metadata, token-usage metadata, heartbeat metadata, and artifact production in real time.
 
 ## Runtime Bridges
 
